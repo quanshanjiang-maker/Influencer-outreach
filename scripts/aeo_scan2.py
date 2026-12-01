@@ -204,14 +204,14 @@ def main(src, dst):
         p["stats"] = stats(p["handle"])
 
     passed = [p for p in picked if p["stats"].get("posts") and p["stats"]["median"] >= 300
-              and (p["stats"].get("days_since_post") or 99) <= 14]
+              and p["stats"].get("days_since_post") is not None and p["stats"]["days_since_post"] <= 14]
     todo = [p for p in passed if p["website"]]
     with cf.ThreadPoolExecutor(12) as ex:
         for p, em in zip(todo, ex.map(lambda p: site_emails(p["website"]), todo)):
             p["site_emails"] = em
     out = {"calls": CALLS, "search_calls": searched, "people_found": len(people), "pool": len(pool),
            "checked": len(picked), "passed": passed,
-           "failed": [{k: p[k] for k in ("handle", "followers", "stats")} for p in picked if p not in passed]}
+           "failed": [{k: p[k] for k in ("handle", "followers", "stats")} for p in picked if p not in passed]}  # noqa
     json.dump(out, open(dst, "w"), ensure_ascii=False)
     print(f"done: {len(people)} found, {len(picked)} checked, {len(passed)} passed, {CALLS} calls", file=sys.stderr)
 
