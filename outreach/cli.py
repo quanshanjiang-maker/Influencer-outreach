@@ -29,6 +29,11 @@ def cmd_setup_sheet(cfg, args) -> int:
     return 0
 
 
+def cmd_gray_contacted(cfg, args) -> int:
+    print(f"Gray rows for contacted creators: rule {_sheet(cfg).gray_contacted()}.")
+    return 0
+
+
 def cmd_search(cfg, args) -> int:
     import anthropic
 
@@ -922,6 +927,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("-v", "--verbose", action="store_true")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("setup-sheet", help="create the sheet tabs and headers")
+    sub.add_parser("gray-contacted", help="gray out Candidates rows already contacted (conditional format)")
     s = sub.add_parser("search", help="find creators for today's criteria")
     s.add_argument("--dry-run", action="store_true", help="print results instead of writing the sheet")
     s.add_argument("--criteria", help="only run the criteria row with this name")
@@ -1000,7 +1006,7 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING,
                         format="%(levelname)s %(message)s")
     cfg = load_config(args.config)
-    return {"setup-sheet": cmd_setup_sheet, "search": cmd_search, "score": cmd_score, "emails": cmd_emails,
+    return {"setup-sheet": cmd_setup_sheet, "gray-contacted": cmd_gray_contacted, "search": cmd_search, "score": cmd_score, "emails": cmd_emails,
             "approve": cmd_approve, "send": cmd_send, "replies": cmd_replies,
             "slack": cmd_slack, "test-email": cmd_test_email,
             "criteria-import": cmd_criteria_import, "template-import": cmd_template_import, "archive-candidates": cmd_archive, "sort-candidates": cmd_sort, "find-candidates": cmd_find, "list-candidates": cmd_list, "x-profiles": cmd_profiles, "set-fields": cmd_set_fields, "dump-replies": cmd_dump_replies, "dump-shortlist": cmd_dump_shortlist, "socials": cmd_socials, "counter-offer": cmd_counter_offer, "dump-threads": cmd_dump_threads, "gmail-auth": cmd_gmail_auth, "google-auth": cmd_gmail_auth}[args.cmd](cfg, args)

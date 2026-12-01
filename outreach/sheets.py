@@ -98,6 +98,11 @@ def parse_queries(text: str) -> list[tuple[str, str]]:
     return out
 
 
+# Statuses that mean we already reached out; gray_contacted() grays these rows.
+CONTACTED_STATUSES = ["sent", "followup_due", "replied", "countered", "agreed", "bounced", "unsubscribed",
+                      "dm_quoted", "dm_sent", "contacted", "dropped", "confirmed"]
+
+
 class Sheet:
     def __init__(self, service_account: dict | None, sheet_id: str, tabs: dict, oauth: dict | None = None):
         if not sheet_id or not (service_account or oauth):
@@ -205,6 +210,28 @@ class Sheet:
         return added
 
     # --- criteria ------------------------------------------------------
+    def gray_contacted(self) -> str:
+        """Gray out every Candidates row we already contacted (conditional format on the status
+        column, so rows turn gray on their own as their status changes). Idempotent."""
+        ws = self.book.worksheet(self.tabs["candidates"])
+        cols = self._columns("candidates", CANDIDATE_HEADERS)
+        status = "$" + rowcol_to_a1(2, cols.index("status") + 1)
+        formula = f'=REGEXMATCH(LOWER({status}),"^({"|".join(CONTACTED_STATUSES)})$")'
+        meta = self.book.fetch_sheet_metadata(params={"fields": "sheets(properties.sheetId,conditionalFormats)"})
+        mine = next((x for x in meta.get("sheets", []) if x["properties"]["sheetId"] == ws.id), {})
+        rule = {"ranges": [{"sheetId": ws.id, "startRowIndex": 1, "startColumnIndex": 0, "endColumnIndex": len(cols)}],
+                "booleanRule": {"condition": {"type": "CUSTOM_FORMULA", "values": [{"userEnteredValue": formula}]},
+                                "format": {"backgroundColor": {"red": 0.85, "green": 0.85, "blue": 0.85},
+                                           "textFormat": {"foregroundColor": {"red": 0.4, "green": 0.4, "blue": 0.4}}}}}
+        for i, f in enumerate(mine.get("conditionalFormats", [])):
+            values = f.get("booleanRule", {}).get("condition", {}).get("values", [])
+            if any("REGEXMATCH(LOWER(" in str(v.get("userEnteredValue", "")) for v in values):
+                self.book.batch_update({"requests": [{"updateConditionalFormatRule": {
+                    "index": i, "sheetId": ws.id, "rule": rule}}]})
+                return "updated"
+        self.book.batch_update({"requests": [{"addConditionalFormatRule": {"index": 0, "rule": rule}}]})
+        return "added"
+
     def read_criteria(self, include_disabled: bool = False) -> list[Criteria]:
         """Enabled Criteria rows (for search). Scoring passes include_disabled=True so rows found
         under a criteria that was later switched off are still judged by its own rules."""
