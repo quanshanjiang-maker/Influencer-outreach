@@ -1,0 +1,31 @@
+name: AEO send, step 1 (one-off key)
+
+# Makes a one-time keypair. The private key stays in this repo's Actions cache (not public);
+# the public key is committed so the email payload can be encrypted before it is pushed.
+on:
+  push:
+    branches: [claude/project-thread-vfcj9r]
+    paths: [scripts/aeo_send_request.txt]
+
+permissions:
+  contents: write
+
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p .aeo-key data/aeo
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out .aeo-key/priv.pem
+          openssl pkey -in .aeo-key/priv.pem -pubout -out data/aeo/send_pub.pem
+      - uses: actions/cache/save@v4
+        with:
+          path: .aeo-key
+          key: aeo-send-key-v1
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data/aeo/send_pub.pem
+          git commit -m "AEO send public key [skip ci]"
+          git push
