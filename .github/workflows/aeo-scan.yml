@@ -1,0 +1,36 @@
+name: AEO competitor scan (one-off)
+
+on:
+  push:
+    branches: [claude/project-thread-vfcj9r]
+    paths: [scripts/aeo_scan.py, .github/workflows/aeo-scan.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Scan
+        env:
+          TWITTERAPI_IO_KEY: ${{ secrets.TWITTERAPI_IO_KEY }}
+        run: python scripts/aeo_scan.py
+      - name: Encrypt and commit (repo is public, so output is encrypted)
+        run: |
+          mkdir -p data/aeo
+          openssl rand -hex 32 > k.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in results.json -out data/aeo/results.enc -pass file:k.txt
+          openssl pkeyutl -encrypt -pubin -inkey scripts/aeo_scan_pub.pem -in k.txt -out data/aeo/key.enc
+          rm -f k.txt results.json
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data/aeo
+          git commit -m "AEO scan output (encrypted) [skip ci]"
+          git push
