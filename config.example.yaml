@@ -68,17 +68,19 @@ mailboxes:
     client_secret_env: GOOGLE_CLIENT_SECRET
     refresh_token_env: GOOGLE_REFRESH_TOKEN
   # Second sender (Frevana). Skipped until its secrets exist (optional: true). While it warms up it
-  # sends 5/day in week 1, then 10, 15, 20, 30 (warmup_ramp), counted from the GMAIL2_WARMUP_START date;
+  # sends 5/day in week 1, then 10, 15, 20, 30 (warmup_ramp), counted from the GMAIL2_WARMUP_START date (GMAIL2_ADDRESS + GMAIL2_APP_PASSWORD secrets);
   # --daily-limit never raises it. Emails rotate between both mailboxes, and replies are read from both.
   # 第二个发信邮箱 echo@frevana.com：配好 Secrets 才启用；按周预热（5→10→15→20→30 封/天），两个邮箱轮流发、都查回复。
   - name: frevana
-    type: gmail
+    type: smtp                      # Google Workspace app password (no command line needed)
     optional: true
     address_env: GMAIL2_ADDRESS
     from_name_env: SENDER_NAME
-    client_id_env: GOOGLE_CLIENT_ID
-    client_secret_env: GOOGLE_CLIENT_SECRET
-    refresh_token_env: GMAIL2_REFRESH_TOKEN
+    smtp_host: smtp.gmail.com
+    smtp_port: 465
+    imap_host: imap.gmail.com
+    imap_port: 993
+    password_env: GMAIL2_APP_PASSWORD
     warmup_start_env: GMAIL2_WARMUP_START
     warmup_ramp: [5, 10, 15, 20, 30]
   # Company mailbox on any provider (Microsoft 365, Tencent Exmail, Zoho ...): SMTP + IMAP.
