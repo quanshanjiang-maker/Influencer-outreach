@@ -1,0 +1,35 @@
+name: Post performance snapshots
+
+# Refreshes X post metrics in the Notion performance table and fills the
+# 24h / 72h / 7d snapshot columns. Needs secrets NOTION_TOKEN (a Notion
+# internal integration added to the table), NOTION_PERF_DATA_SOURCE_ID and
+# TWITTERAPI_IO_KEY. Rows with "Views 7d" filled are skipped.
+# 刷新 Notion 表现表里的 X 帖子数据，并在发帖后 24h / 72h / 7 天填快照列。
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: "17 * * * *"
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Snapshot
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_PERF_DATA_SOURCE_ID: ${{ secrets.NOTION_PERF_DATA_SOURCE_ID }}
+          TWITTERAPI_IO_KEY: ${{ secrets.TWITTERAPI_IO_KEY }}
+        run: |
+          if [ -z "$NOTION_TOKEN" ] || [ -z "$NOTION_PERF_DATA_SOURCE_ID" ]; then
+            echo "NOTION_TOKEN / NOTION_PERF_DATA_SOURCE_ID not set; skipping."
+            exit 0
+          fi
+          python -m outreach perf-snapshot

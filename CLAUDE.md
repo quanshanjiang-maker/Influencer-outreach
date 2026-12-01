@@ -22,6 +22,7 @@ beyond a dry run.
 - `python -m outreach send --dry-run` prints every email that would go out; `python -m outreach send [--max N]` sends approved rows.
 - `python -m outreach replies [--dry-run]` reads sent threads: replied / bounced / unsubscribed / followup_due.
 - `python -m outreach slack digest [--dry-run]` posts the shortlist to Slack; `slack poll` answers new thread replies; `slack listen` is real-time Socket Mode.
+- `python -m outreach perf-snapshot [--dry-run]` refreshes X post metrics in the Notion performance table and fills the 24h / 72h / 7d snapshot columns (hourly in GitHub Actions; needs `NOTION_TOKEN` and `NOTION_PERF_DATA_SOURCE_ID`).
 - `python -m outreach gmail-auth --client-secret file.json` one-time Gmail authorization (prints a refresh token; never commit it).
 
 Leader review: Candidates has X rates `price_post`, `price_thread`, `price_quote`, plus `leader_review`
