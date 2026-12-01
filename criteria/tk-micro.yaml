@@ -1,4 +1,4 @@
-# 2026-11-27 (batch 3 queries, 11-30): micro (<3k followers) version of tk-affiliate, user asked for 10-20 creators.
+# 2026-11-27 (batch 4 queries, 12-01): micro (<3k followers) version of tk-affiliate, user asked for 10-20 creators.
 # Load: python -m outreach criteria-import criteria/tk-micro.yaml
 # Search: python -m outreach search --criteria tk-micro
 name: tk-micro
@@ -19,13 +19,11 @@ pitch: Frevana, a tool that lets people regenerate videos and images from social
   Friday launch (Friday, November 27) it is free for a limited time. We'd love a short 10-minute interview
   ($50 Frevana gift card as thanks) and a paid collaboration.
 queries:
-  UGC creator TT: "#ugccreator"
-  TTS Black Friday: "#tiktokshopblackfriday"
-  Cyber Monday deals TT: "#cybermondaydeals"
-  Amazon must haves TT: "#amazonmusthaves"
-  Mom finds TT: "#momfinds"
-  Beauty finds TT: "#beautyfinds"
-  Try on haul TT: "#tryonhaul"
+  Small creator TT: "#smallcreator"
+  Get ready with me TT: "#grwm"
+  Mom life TT: "#momlife"
+  Skincare routine TT: "#skincareroutine"
+  Holiday haul TT: "#holidayhaul"
 rules: |
   新人群（11-26）：TikTok Shop 联盟带货 (affiliate) 的小博主。
   要：北美真人、500–5k 粉丝（11-30 用户要 5k 以下）、视频是在讲/展示具体商品（开箱、测评、好物推荐），bio 或视频里有 TikTok Shop / showcase / affiliate 链接，bio 有邮箱。
