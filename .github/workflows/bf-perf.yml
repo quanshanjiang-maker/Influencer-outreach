@@ -1,0 +1,34 @@
+name: Black Friday performance pull (one-off)
+
+on:
+  push:
+    branches: [claude/project-thread-hx8q7j]
+    paths: [data/bf/tweet_ids.txt, scripts/bf_perf.py]
+
+permissions:
+  contents: write
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TWITTERAPI_IO_KEY: ${{ secrets.TWITTERAPI_IO_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python scripts/bf_perf.py data/bf/tweet_ids.txt out.json
+      - name: Encrypt and commit
+        run: |
+          openssl rand -hex 32 > k.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in out.json -out data/bf/perf.enc -pass file:k.txt
+          openssl pkeyutl -encrypt -pubin -inkey scripts/bf_pub.pem -in k.txt -out data/bf/perf_key.enc
+          rm -f k.txt out.json
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data/bf/perf.enc data/bf/perf_key.enc
+          git commit -m "Black Friday performance data (encrypted) [skip ci]"
+          git push
