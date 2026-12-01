@@ -173,18 +173,24 @@ def site_emails(url):
 
 def main(src, dst):
     global EXCLUDE
-    EXCLUDE = {h.lower() for h in json.load(open(src))["exclude"]}
-    for comp, terms in COMPETITORS.items():
+    req = json.load(open(src))
+    EXCLUDE = {h.lower() for h in req["exclude"]}
+    global MAX_PROFILE_CALLS
+    MAX_PROFILE_CALLS = req.get("max_profiles", MAX_PROFILE_CALLS)
+    comps = {} if req.get("skip_competitors") else COMPETITORS
+    keywords = req.get("keywords") or KEYWORDS
+    top_faves = req.get("top_faves", 20)
+    for comp, terms in comps.items():
         q = "(" + " OR ".join(terms) + f") lang:en since:{SINCE} -filter:replies"
         for t in search(q + " min_faves:3", 2):
             add(t, comp, "competitor")
         for t in search(q + " min_faves:10", 1, "Top"):
             add(t, comp, "competitor")
-    for kw in KEYWORDS:
+    for kw in keywords:
         q = f"{kw} lang:en since:{SINCE} -filter:replies"
-        for t in search(q + " min_faves:5", 2):
+        for t in search(q + " min_faves:3", req.get("latest_pages", 2)):
             add(t, kw, "keyword")
-        for t in search(q + " min_faves:20", 2, "Top"):
+        for t in search(q + f" min_faves:{top_faves}", 2, "Top"):
             add(t, kw, "keyword")
     searched = CALLS
 
