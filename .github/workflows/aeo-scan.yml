@@ -3,7 +3,7 @@ name: AEO competitor scan (one-off)
 on:
   push:
     branches: [claude/project-thread-vfcj9r]
-    paths: [scripts/aeo_scan.py, .github/workflows/aeo-scan.yml]
+    paths: [scripts/aeo_sites.txt]
 
 permissions:
   contents: write
@@ -18,19 +18,17 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests
-      - name: Scan
-        env:
-          TWITTERAPI_IO_KEY: ${{ secrets.TWITTERAPI_IO_KEY }}
-        run: python scripts/aeo_scan.py
+      - name: Find emails on public websites
+        run: python scripts/aeo_emails.py scripts/aeo_sites.txt
       - name: Encrypt and commit (repo is public, so output is encrypted)
         run: |
           mkdir -p data/aeo
           openssl rand -hex 32 > k.txt
-          openssl enc -aes-256-cbc -pbkdf2 -salt -in results.json -out data/aeo/results.enc -pass file:k.txt
-          openssl pkeyutl -encrypt -pubin -inkey scripts/aeo_scan_pub.pem -in k.txt -out data/aeo/key.enc
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in results.json -out data/aeo/emails.enc -pass file:k.txt
+          openssl pkeyutl -encrypt -pubin -inkey scripts/aeo_scan_pub.pem -in k.txt -out data/aeo/emails_key.enc
           rm -f k.txt results.json
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add data/aeo
-          git commit -m "AEO scan output (encrypted) [skip ci]"
+          git commit -m "AEO email lookup output (encrypted) [skip ci]"
           git push
