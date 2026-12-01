@@ -1,0 +1,44 @@
+name: AEO creator scan, batch 2 (one-off)
+
+on:
+  push:
+    branches: [claude/project-thread-vfcj9r]
+    paths: [data/aeo/scan2_req.enc]
+
+permissions:
+  contents: write
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      TWITTERAPI_IO_KEY: ${{ secrets.TWITTERAPI_IO_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - uses: actions/cache/restore@v4
+        with:
+          path: .aeo-key
+          key: aeo-send-key-v1
+          fail-on-cache-miss: true
+      - name: Decrypt handle list
+        run: |
+          openssl pkeyutl -decrypt -inkey .aeo-key/priv.pem -in data/aeo/scan2_req_key.enc -out k.txt
+          openssl enc -d -aes-256-cbc -pbkdf2 -in data/aeo/scan2_req.enc -out handles.json -pass file:k.txt
+          rm -f k.txt
+      - run: python scripts/aeo_scan2.py handles.json stats.json
+      - name: Encrypt and commit
+        run: |
+          openssl rand -hex 32 > k.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in stats.json -out data/aeo/scan2.enc -pass file:k.txt
+          openssl pkeyutl -encrypt -pubin -inkey scripts/aeo_scan_pub.pem -in k.txt -out data/aeo/scan2_key.enc
+          rm -f k.txt stats.json handles.json
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data/aeo/scan2.enc data/aeo/scan2_key.enc
+          git commit -m "AEO creator scan batch 2 (encrypted) [skip ci]"
+          git push
