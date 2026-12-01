@@ -10,10 +10,11 @@ Nothing is emailed unless a row was explicitly approved first.
 from __future__ import annotations
 
 import logging
+import os
 import random
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import anthropic
 from pydantic import BaseModel
@@ -71,6 +72,48 @@ def render(template: tuple[str, str], r: dict) -> tuple[str, str]:
 
 
 # --- mailbox rotation -------------------------------------------------------
+DEFAULT_WARMUP_RAMP = [5, 10, 15, 20, 30]  # emails/day in week 1, 2, 3, 4, then onward
+
+
+def warmup_limit(conf: dict, today: date | None = None) -> int | None:
+    """Daily limit for a mailbox in warm-up (a new address sends a little, then more each week).
+    Start date comes from `warmup_start` or the env var named by `warmup_start_env` (YYYY-MM-DD).
+    Returns None when the mailbox has no warm-up; the ramp's last step holds after it ends."""
+    start = conf.get("warmup_start") or (os.getenv(conf["warmup_start_env"], "").strip()
+                                         if conf.get("warmup_start_env") else "")
+    if not start:
+        return None
+    try:
+        begin = date.fromisoformat(str(start))
+    except ValueError:
+        return None
+    ramp = [int(x) for x in (conf.get("warmup_ramp") or DEFAULT_WARMUP_RAMP)]
+    today = today or datetime.now(timezone.utc).date()
+    if today < begin:
+        return 0
+    return ramp[min((today - begin).days // 7, len(ramp) - 1)]
+
+
+def active_mailboxes(confs: list[dict]) -> list[dict]:
+    """Mailboxes to use. One marked `optional: true` is skipped until its address and secrets
+    are set, so a second mailbox can sit in the config before it is authorized."""
+    out = []
+    for c in confs:
+        if c.get("optional"):
+            needed = ["address"] + [k[:-4] for k in c if k.endswith("_env") and k not in
+                                    ("address_env", "from_name_env", "warmup_start_env")]
+            missing = [k for k in needed if not (c.get(k) if k == "address" else os.getenv(c.get(f"{k}_env", ""), ""))]
+            if missing:
+                print(f"Mailbox {c.get('name', '')}: not set up yet ({', '.join(missing)}), skipped.")
+                continue
+        c = dict(c)
+        w = warmup_limit(c)
+        if w is not None:
+            c["daily_limit"] = min(w, int(c.get("daily_limit", w)))
+        out.append(c)
+    return out
+
+
 @dataclass
 class Rotation:
     """Round-robin across mailboxes, respecting each one's daily_limit."""

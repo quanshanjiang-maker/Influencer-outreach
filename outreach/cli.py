@@ -282,9 +282,12 @@ def _rotation(cfg, sheet):
     from .mail import get_mailbox
     from .send import Rotation, sent_today
 
-    if not cfg.mailboxes:
+    from .send import active_mailboxes
+
+    confs = active_mailboxes(cfg.mailboxes)
+    if not confs:
         raise SystemExit("No mailboxes in config.yaml (see config.example.yaml, section mailboxes).")
-    boxes = [(c, get_mailbox(c)) for c in cfg.mailboxes]
+    boxes = [(c, get_mailbox(c)) for c in confs]
     return Rotation(boxes, sent_today(sheet.read_outreach()))
 
 
@@ -302,6 +305,8 @@ def cmd_send(cfg, args) -> int:
     sc = cfg.sending or {}
     if args.daily_limit:  # one-off override the user asked for (e.g. send 20 today instead of 15)
         for box in cfg.mailboxes:
+            if box.get("warmup_start") or box.get("warmup_start_env"):
+                continue  # a mailbox in warm-up keeps its ramp; the override never raises it
             box["daily_limit"] = args.daily_limit
     rot = _rotation(cfg, sheet)
     results = send_batch(
@@ -326,7 +331,9 @@ def cmd_replies(cfg, args) -> int:
     sheet = _sheet(cfg)
     sc = cfg.sending or {}
     after, max_fu = int(sc.get("followup_after_days", 4)), int(sc.get("max_followups", 1))
-    sent = [(row, r) for row, r in sheet.read_candidates() if str(r.get("status", "")).strip() == "sent"]
+    # followup_due rows are still waiting on an answer, so keep reading their threads too
+    sent = [(row, r) for row, r in sheet.read_candidates()
+            if str(r.get("status", "")).strip() in ("sent", "followup_due")]
     if not sent:
         print("No sent emails to check.")
         return 0
@@ -338,6 +345,7 @@ def cmd_replies(cfg, args) -> int:
     updates, log_rows, counts = [], [], {}
     for row, r in sent:
         box, thread = boxes.get(str(r.get("send_from"))), str(r.get("thread_id", ""))
+        already_due = str(r.get("status", "")).strip() == "followup_due"
         if box is None or not thread:
             continue
         try:
@@ -351,7 +359,7 @@ def cmd_replies(cfg, args) -> int:
         elif got:
             c = classify_reply(client, model, "\n\n".join(x.text for x in got))
             if c.category == "auto_reply":  # out-of-office: treat like no reply yet
-                if followup_due(r, after, max_fu, now):
+                if not already_due and followup_due(r, after, max_fu, now):
                     change = {"status": "followup_due", "reply_category": "auto_reply"}
             else:
                 status = "unsubscribed" if c.category == "unsubscribe" else "replied"
@@ -360,7 +368,7 @@ def cmd_replies(cfg, args) -> int:
                     value = str(getattr(c, col, "") or "").strip()[:60]
                     if value and not str(r.get(col, "")).strip():
                         change[col] = value  # any price puts the row in the leader's review view
-        elif followup_due(r, after, max_fu, now):
+        elif not already_due and followup_due(r, after, max_fu, now):
             change = {"status": "followup_due"}
         if change is None:
             continue
@@ -797,6 +805,7 @@ def cmd_dump_threads(cfg, args) -> int:
         elif str(r.get("status", "")).strip() not in want:
             continue
         box, thread = boxes.get(str(r.get("send_from"))), str(r.get("thread_id", ""))
+        already_due = str(r.get("status", "")).strip() == "followup_due"
         if box is None or not thread:
             continue
         checked += 1
@@ -857,9 +866,12 @@ def cmd_test_email(cfg, args) -> int:
     """Send one test email from each mailbox to its own address (never to a creator)."""
     from .mail import get_mailbox
 
-    if not cfg.mailboxes:
+    from .send import active_mailboxes
+
+    confs = active_mailboxes(cfg.mailboxes)
+    if not confs:
         raise SystemExit("No mailboxes in config.yaml (see config.example.yaml, section mailboxes).")
-    for conf in cfg.mailboxes:
+    for conf in confs:
         box = get_mailbox(conf)
         sent = box.send(box.address, "Influencer Outreach test",
                         "This is a test from Influencer Outreach. If you can read it, sending works.\n"

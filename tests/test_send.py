@@ -111,3 +111,28 @@ def test_send_batch_pauses_between_emails_and_reports_each_send():
                     sleep=pauses.append, on_sent=lambda x: seen.append(x.row))
     assert seen == [2, 3, 4] and len(pauses) == 2
     assert all(60 <= p <= 120 for p in pauses)
+
+
+def test_warmup_limit_ramps_by_week():
+    from datetime import date
+    from outreach.send import warmup_limit
+    conf = {"warmup_start": "2026-12-01", "warmup_ramp": [5, 10, 20]}
+    assert warmup_limit(conf, date(2026, 11, 30)) == 0
+    assert warmup_limit(conf, date(2026, 12, 1)) == 5
+    assert warmup_limit(conf, date(2026, 12, 8)) == 10
+    assert warmup_limit(conf, date(2026, 12, 20)) == 20
+    assert warmup_limit(conf, date(2027, 3, 1)) == 20
+    assert warmup_limit({}, date(2026, 12, 1)) is None
+
+
+def test_optional_mailbox_skipped_until_configured(monkeypatch):
+    from outreach.send import active_mailboxes
+    monkeypatch.delenv("X2_TOKEN", raising=False)
+    main = {"name": "main", "address": "a@example.com", "daily_limit": 30}
+    extra = {"name": "extra", "optional": True, "address_env": "X2_ADDR", "refresh_token_env": "X2_TOKEN",
+             "warmup_start": "2026-01-01", "warmup_ramp": [5]}
+    assert [c["name"] for c in active_mailboxes([main, extra])] == ["main"]
+    extra["address"] = "b@example.com"
+    monkeypatch.setenv("X2_TOKEN", "t")
+    got = active_mailboxes([main, extra])
+    assert [c["name"] for c in got] == ["main", "extra"] and got[1]["daily_limit"] == 5
