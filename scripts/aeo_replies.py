@@ -1,0 +1,93 @@
+"""One-off: read replies to the AEO Desk outreach threads in the tool's Gmail mailbox.
+
+Usage: python scripts/aeo_replies.py req.json out.json
+req.json: [{"handle", "to", "thread_id"}]. Reads each thread, plus inbox mail from the same
+addresses/domains that arrived in a different thread. Output holds only those messages.
+"""
+import base64
+import json
+import os
+import sys
+
+import requests
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from outreach.mail.gmail import API, GmailMailbox  # noqa: E402
+
+FREE = {"gmail.com", "outlook.com", "hotmail.com", "yahoo.com", "icloud.com", "proton.me", "protonmail.com"}
+
+
+def text_of(part: dict) -> str:
+    if part.get("mimeType") == "text/plain" and part.get("body", {}).get("data"):
+        return base64.urlsafe_b64decode(part["body"]["data"] + "==").decode("utf-8", "replace")
+    for p in part.get("parts", []) or []:
+        t = text_of(p)
+        if t:
+            return t
+    return ""
+
+
+def strip_quote(t: str) -> str:
+    out = []
+    for line in t.splitlines():
+        s = line.strip()
+        if s.startswith(">") or (s.startswith("On ") and s.endswith("wrote:")):
+            break
+        out.append(line)
+    return "\n".join(out).strip()[:2000]
+
+
+def main(src: str, dst: str) -> None:
+    rows = json.load(open(src))
+    box = GmailMailbox(os.environ["GMAIL_ADDRESS"].strip(), "", os.environ["GOOGLE_CLIENT_ID"],
+                       os.environ["GOOGLE_CLIENT_SECRET"], os.environ["GOOGLE_REFRESH_TOKEN"])
+    me = box.address.lower()
+    seen, out = set(), []
+
+    def add(handle, m, how):
+        if m["id"] in seen:
+            return
+        h = box._headers(m)
+        sender = h.get("from", "")
+        if me in sender.lower() or "SENT" in m.get("labelIds", []):
+            return
+        seen.add(m["id"])
+        out.append({"handle": handle, "how": how, "from": sender, "date": h.get("date", ""),
+                    "subject": h.get("subject", ""), "thread_id": m.get("threadId", ""),
+                    "bounce": box.looks_like_bounce(sender, h.get("subject", "")),
+                    "text": strip_quote(text_of(m.get("payload", {}))) or m.get("snippet", "")})
+
+    def full(mid):
+        r = requests.get(f"{API}/messages/{mid}", headers=box._auth(), params={"format": "full"}, timeout=20)
+        r.raise_for_status()
+        return r.json()
+
+    errors = []
+    for r in rows:
+        try:
+            t = requests.get(f"{API}/threads/{r['thread_id']}", headers=box._auth(),
+                             params={"format": "full"}, timeout=20)
+            t.raise_for_status()
+            for m in t.json().get("messages", []):
+                add(r["handle"], m, "thread")
+        except Exception as e:
+            errors.append({"handle": r["handle"], "error": str(e)[:200]})
+    # Replies that started a new thread: search by address / company domain.
+    for r in rows:
+        addr = r["to"].lower()
+        dom = addr.split("@")[-1]
+        q = f"from:{dom} newer_than:7d" if dom not in FREE else f"from:{addr} newer_than:7d"
+        try:
+            s = requests.get(f"{API}/messages", headers=box._auth(), params={"q": q, "maxResults": 10}, timeout=20)
+            s.raise_for_status()
+            for m in s.json().get("messages", []):
+                if m["id"] not in seen:
+                    add(r["handle"], full(m["id"]), "new_thread")
+        except Exception as e:
+            errors.append({"handle": r["handle"], "error": str(e)[:200]})
+    json.dump({"checked": len(rows), "replies": out, "errors": errors}, open(dst, "w"), ensure_ascii=False, indent=1)
+    print(f"checked {len(rows)}, replies {len(out)}, errors {len(errors)}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2])
