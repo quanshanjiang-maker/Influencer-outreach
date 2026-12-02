@@ -8,6 +8,7 @@ import base64
 import json
 import os
 import sys
+import time
 
 import requests
 
@@ -71,34 +72,65 @@ def check(rows: list, box: GmailMailbox):
                 add(r["handle"], m, "thread")
         except Exception as e:
             errors.append({"handle": r["handle"], "error": str(e)[:200]})
-    # Replies that started a new thread: search by address / company domain.
-    for r in rows:
-        addr = r["to"].lower()
-        dom = addr.split("@")[-1]
-        q = f"from:{dom} newer_than:7d" if dom not in FREE else f"from:{addr} newer_than:7d"
-        try:
-            s = requests.get(f"{API}/messages", headers=box._auth(), params={"q": q, "maxResults": 10}, timeout=20)
-            s.raise_for_status()
-            for m in s.json().get("messages", []):
-                if m["id"] not in seen:
-                    add(r["handle"], full(m["id"]), "new_thread")
-        except Exception as e:
-            errors.append({"handle": r["handle"], "error": str(e)[:200]})
-    # Bounces come from the mail system, not the creator: match by the address in the text.
-    try:
-        s = requests.get(f"{API}/messages", headers=box._auth(), timeout=20,
-                         params={"q": "from:(mailer-daemon OR postmaster) newer_than:3d", "maxResults": 50})
-        s.raise_for_status()
-        for m in s.json().get("messages", []):
-            if m["id"] in seen:
+    # Inbound sweep: list every message from the last few days (inbox, spam, all tabs) and
+    # match the sender to a row by address or company domain. Search with q= was rate limited
+    # (403) on this mailbox, so fall back to a plain listing and filter here.
+    def get(url, params):
+        for i in range(5):
+            r = requests.get(url, headers=box._auth(), params=params, timeout=20)
+            if r.status_code in (403, 429) and i < 4:
+                time.sleep(2 ** i * 3)
                 continue
-            fm = full(m["id"])
+            if not r.ok:
+                raise RuntimeError(f"{r.status_code} {r.text[:300]}")
+            return r.json()
+
+    by_addr = {r["to"].lower(): r["handle"] for r in rows}
+    by_dom = {r["to"].lower().split("@")[-1]: r["handle"] for r in rows
+              if r["to"].lower().split("@")[-1] not in FREE}
+    ids, token = [], None
+    cutoff = time.time() - 4 * 86400
+    try:
+        while len(ids) < 1500:
+            params = {"maxResults": 500, "includeSpamTrash": "true"}
+            if token:
+                params["pageToken"] = token
+            j = get(f"{API}/messages", params)
+            ids += [m["id"] for m in j.get("messages", [])]
+            token = j.get("nextPageToken")
+            if not token:
+                break
+            last = get(f"{API}/messages/{ids[-1]}", {"format": "minimal"})
+            if int(last.get("internalDate", "0")) / 1000 < cutoff:
+                break
+    except Exception as e:
+        errors.append({"handle": "inbox_list", "error": str(e)[:300]})
+    unmatched = []
+    for mid in ids:
+        if mid in seen:
+            continue
+        try:
+            m = get(f"{API}/messages/{mid}", {"format": "metadata", "metadataHeaders": ["From", "Subject"]})
+        except Exception as e:
+            errors.append({"handle": "msg", "error": str(e)[:200]})
+            continue
+        if int(m.get("internalDate", "0")) / 1000 < cutoff or "SENT" in m.get("labelIds", []):
+            continue
+        sender = box._headers(m).get("from", "")
+        addr = sender.split("<")[-1].strip("> ").lower()
+        handle = by_addr.get(addr) or by_dom.get(addr.split("@")[-1])
+        if handle:
+            add(handle, full(mid), "sweep:" + ",".join(x for x in m.get("labelIds", []) if x in ("SPAM", "INBOX", "TRASH", "CATEGORY_PROMOTIONS", "CATEGORY_UPDATES", "CATEGORY_SOCIAL")))
+        elif "mailer-daemon" in addr or "postmaster" in addr:
+            fm = full(mid)
             body = (text_of(fm.get("payload", {})) + fm.get("snippet", "")).lower()
             hit = [r["handle"] for r in rows if r["to"].lower() in body]
             if hit:
                 add(hit[0], fm, "bounce")
-    except Exception as e:
-        errors.append({"handle": "bounces", "error": str(e)[:200]})
+        elif me not in addr:
+            unmatched.append({"from": sender, "subject": box._headers(m).get("subject", ""),
+                              "labels": m.get("labelIds", [])})
+    errors.append({"handle": "_sweep", "error": f"listed {len(ids)}", "unmatched": unmatched[:80]})
     return out, errors
 
 
