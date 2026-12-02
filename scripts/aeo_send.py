@@ -22,8 +22,9 @@ def main(src: str, dst: str) -> None:
         # "echo" uses the ECHO_* secrets (echo@frevana.com); anything else the default mailbox.
         if key not in boxes:
             pre = "ECHO_" if key == "echo" else ""
-            boxes[key] = GmailMailbox(os.environ[pre + "GMAIL_ADDRESS"].strip(), name, os.environ["GOOGLE_CLIENT_ID"],
-                                      os.environ["GOOGLE_CLIENT_SECRET"], os.environ[pre + "GOOGLE_REFRESH_TOKEN"])
+            boxes[key] = GmailMailbox(os.environ[pre + "GMAIL_ADDRESS"].strip(), name, (os.environ.get(pre + "GOOGLE_CLIENT_ID") or os.environ["GOOGLE_CLIENT_ID"]),
+                                      (os.environ.get(pre + "GOOGLE_CLIENT_SECRET") or os.environ["GOOGLE_CLIENT_SECRET"]),
+                               os.environ[pre + "GOOGLE_REFRESH_TOKEN"])
         return boxes[key]
 
     box = None

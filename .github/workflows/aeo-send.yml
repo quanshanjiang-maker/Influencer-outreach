@@ -20,6 +20,8 @@ jobs:
       SENDER_NAME: ${{ secrets.SENDER_NAME }}
       ECHO_GMAIL_ADDRESS: ${{ secrets.ECHO_GMAIL_ADDRESS }}
       ECHO_GOOGLE_REFRESH_TOKEN: ${{ secrets.ECHO_GOOGLE_REFRESH_TOKEN }}
+      ECHO_GOOGLE_CLIENT_ID: ${{ secrets.ECHO_GOOGLE_CLIENT_ID }}
+      ECHO_GOOGLE_CLIENT_SECRET: ${{ secrets.ECHO_GOOGLE_CLIENT_SECRET }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

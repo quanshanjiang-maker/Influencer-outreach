@@ -109,8 +109,9 @@ def main(src: str, dst: str) -> None:
     for key in sorted({r.get("mailbox", "") for r in rows}):
         pre = "ECHO_" if key == "echo" else ""
         try:
-            box = GmailMailbox(os.environ[pre + "GMAIL_ADDRESS"].strip(), "", os.environ["GOOGLE_CLIENT_ID"],
-                               os.environ["GOOGLE_CLIENT_SECRET"], os.environ[pre + "GOOGLE_REFRESH_TOKEN"])
+            box = GmailMailbox(os.environ[pre + "GMAIL_ADDRESS"].strip(), "", (os.environ.get(pre + "GOOGLE_CLIENT_ID") or os.environ["GOOGLE_CLIENT_ID"]),
+                               (os.environ.get(pre + "GOOGLE_CLIENT_SECRET") or os.environ["GOOGLE_CLIENT_SECRET"]),
+                               os.environ[pre + "GOOGLE_REFRESH_TOKEN"])
             o, e = check([r for r in rows if r.get("mailbox", "") == key], box)
         except Exception as ex:  # e.g. the echo mailbox is not connected yet
             o, e = [], [{"handle": f"mailbox:{key or 'default'}", "error": str(ex)[:200]}]
