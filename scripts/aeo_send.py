@@ -1,7 +1,7 @@
 """One-off: send the approved AEO Desk launch emails from the tool's Gmail mailbox.
 
 Usage: python scripts/aeo_send.py payload.json sent.json
-payload.json: [{"handle", "to", "subject", "body"}]; "{name}" in body becomes SENDER_NAME.
+payload.json: [{"handle", "to", "subject", "body", "mailbox"?, "delay"?}]; "{name}" in body becomes SENDER_NAME.
 """
 import json
 import os
@@ -16,12 +16,22 @@ from outreach.mail.gmail import GmailMailbox  # noqa: E402
 def main(src: str, dst: str) -> None:
     rows = json.load(open(src))
     name = os.environ.get("SENDER_NAME", "").strip()
-    box = GmailMailbox(os.environ["GMAIL_ADDRESS"].strip(), name, os.environ["GOOGLE_CLIENT_ID"],
-                       os.environ["GOOGLE_CLIENT_SECRET"], os.environ["GOOGLE_REFRESH_TOKEN"])
+    boxes = {}
+
+    def mailbox(key: str) -> GmailMailbox:
+        # "echo" uses the ECHO_* secrets (echo@frevana.com); anything else the default mailbox.
+        if key not in boxes:
+            pre = "ECHO_" if key == "echo" else ""
+            boxes[key] = GmailMailbox(os.environ[pre + "GMAIL_ADDRESS"].strip(), name, os.environ["GOOGLE_CLIENT_ID"],
+                                      os.environ["GOOGLE_CLIENT_SECRET"], os.environ[pre + "GOOGLE_REFRESH_TOKEN"])
+        return boxes[key]
+
+    box = None
     out = []
     for i, r in enumerate(rows):
         body = r["body"].replace("{name}", name or "The AEO Desk team")
         try:
+            box = mailbox(r.get("mailbox", ""))
             m = box.send(r["to"], r["subject"], body, thread_id=r.get("thread_id", ""))
             out.append({"handle": r["handle"], "to": r["to"], "ok": True,
                         "thread_id": m.thread_id, "message_id": m.message_id})
@@ -31,8 +41,9 @@ def main(src: str, dst: str) -> None:
             print(f"failed {i + 1}/{len(rows)}")
         json.dump(out, open(dst, "w"), indent=1)
         if i < len(rows) - 1:
-            time.sleep(random.uniform(20, 40))
-    json.dump({"from": box.address, "sender_name": name, "rows": out}, open(dst, "w"), indent=1)
+            lo, hi = r.get("delay", [20, 40])
+            time.sleep(random.uniform(lo, hi))
+    json.dump({"from": box.address if box else "", "sender_name": name, "rows": out}, open(dst, "w"), indent=1)
 
 
 if __name__ == "__main__":

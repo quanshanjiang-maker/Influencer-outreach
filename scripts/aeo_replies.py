@@ -37,10 +37,7 @@ def strip_quote(t: str) -> str:
     return "\n".join(out).strip()[:2000]
 
 
-def main(src: str, dst: str) -> None:
-    rows = json.load(open(src))
-    box = GmailMailbox(os.environ["GMAIL_ADDRESS"].strip(), "", os.environ["GOOGLE_CLIENT_ID"],
-                       os.environ["GOOGLE_CLIENT_SECRET"], os.environ["GOOGLE_REFRESH_TOKEN"])
+def check(rows: list, box: GmailMailbox):
     me = box.address.lower()
     seen, out = set(), []
 
@@ -102,6 +99,23 @@ def main(src: str, dst: str) -> None:
                 add(hit[0], fm, "bounce")
     except Exception as e:
         errors.append({"handle": "bounces", "error": str(e)[:200]})
+    return out, errors
+
+
+def main(src: str, dst: str) -> None:
+    rows = json.load(open(src))
+    out, errors = [], []
+    # Rows with "mailbox": "echo" were sent from the ECHO_* mailbox (echo@frevana.com).
+    for key in sorted({r.get("mailbox", "") for r in rows}):
+        pre = "ECHO_" if key == "echo" else ""
+        try:
+            box = GmailMailbox(os.environ[pre + "GMAIL_ADDRESS"].strip(), "", os.environ["GOOGLE_CLIENT_ID"],
+                               os.environ["GOOGLE_CLIENT_SECRET"], os.environ[pre + "GOOGLE_REFRESH_TOKEN"])
+            o, e = check([r for r in rows if r.get("mailbox", "") == key], box)
+        except Exception as ex:  # e.g. the echo mailbox is not connected yet
+            o, e = [], [{"handle": f"mailbox:{key or 'default'}", "error": str(ex)[:200]}]
+        out += o
+        errors += e
     json.dump({"checked": len(rows), "replies": out, "errors": errors}, open(dst, "w"), ensure_ascii=False, indent=1)
     print(f"checked {len(rows)}, replies {len(out)}, errors {len(errors)}")
 
