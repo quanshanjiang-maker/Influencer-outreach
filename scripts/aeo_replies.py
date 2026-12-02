@@ -55,36 +55,32 @@ def check(rows: list, box: GmailMailbox):
                     "bounce": box.looks_like_bounce(sender, h.get("subject", "")),
                     "text": strip_quote(text_of(m.get("payload", {}))) or m.get("snippet", "")})
 
-    def full(mid):
-        r = requests.get(f"{API}/messages/{mid}", headers=box._auth(), params={"format": "full"}, timeout=20)
-        r.raise_for_status()
-        return r.json()
-
-    errors = []
-    for r in rows:
-        if not r.get("thread_id"):
-            continue
-        try:
-            t = requests.get(f"{API}/threads/{r['thread_id']}", headers=box._auth(),
-                             params={"format": "full"}, timeout=20)
-            t.raise_for_status()
-            for m in t.json().get("messages", []):
-                add(r["handle"], m, "thread")
-        except Exception as e:
-            errors.append({"handle": r["handle"], "error": str(e)[:200]})
-    # Inbound sweep: list every message from the last few days (inbox, spam, all tabs) and
-    # match the sender to a row by address or company domain. Search with q= was rate limited
-    # (403) on this mailbox, so fall back to a plain listing and filter here.
     def get(url, params):
-        for i in range(5):
+        for i in range(3):
             r = requests.get(url, headers=box._auth(), params=params, timeout=20)
-            if r.status_code in (403, 429) and i < 4:
+            if r.status_code in (403, 429) and i < 2:
                 time.sleep(2 ** i * 3)
                 continue
             if not r.ok:
                 raise RuntimeError(f"{r.status_code} {r.text[:300]}")
             return r.json()
 
+    def full(mid):
+        return get(f"{API}/messages/{mid}", {"format": "full"})
+
+    errors = []
+    for r in rows:
+        if not r.get("thread_id"):
+            continue
+        try:
+            t = get(f"{API}/threads/{r['thread_id']}", {"format": "full"})
+            for m in t.get("messages", []):
+                add(r["handle"], m, "thread")
+        except Exception as e:
+            errors.append({"handle": r["handle"], "error": str(e)[:200]})
+    # Inbound sweep: list every message from the last few days (inbox, spam, all tabs) and
+    # match the sender to a row by address or company domain. Search with q= was rate limited
+    # (403) on this mailbox, so fall back to a plain listing and filter here.
     by_addr = {r["to"].lower(): r["handle"] for r in rows}
     by_dom = {r["to"].lower().split("@")[-1]: r["handle"] for r in rows
               if r["to"].lower().split("@")[-1] not in FREE}
@@ -120,9 +116,17 @@ def check(rows: list, box: GmailMailbox):
         addr = sender.split("<")[-1].strip("> ").lower()
         handle = by_addr.get(addr) or by_dom.get(addr.split("@")[-1])
         if handle:
-            add(handle, full(mid), "sweep:" + ",".join(x for x in m.get("labelIds", []) if x in ("SPAM", "INBOX", "TRASH", "CATEGORY_PROMOTIONS", "CATEGORY_UPDATES", "CATEGORY_SOCIAL")))
+            try:
+                fm = full(mid)
+            except Exception as e:
+                errors.append({"handle": handle, "error": "full: " + str(e)[:300]})
+                fm = dict(m, snippet=m.get("snippet", ""))
+            add(handle, fm, "sweep:" + ",".join(x for x in m.get("labelIds", []) if x in ("SPAM", "INBOX", "TRASH", "CATEGORY_PROMOTIONS", "CATEGORY_UPDATES", "CATEGORY_SOCIAL")))
         elif "mailer-daemon" in addr or "postmaster" in addr:
-            fm = full(mid)
+            try:
+                fm = full(mid)
+            except Exception:
+                fm = m
             body = (text_of(fm.get("payload", {})) + fm.get("snippet", "")).lower()
             hit = [r["handle"] for r in rows if r["to"].lower() in body]
             if hit:
@@ -130,7 +134,7 @@ def check(rows: list, box: GmailMailbox):
         elif me not in addr:
             unmatched.append({"from": sender, "subject": box._headers(m).get("subject", ""),
                               "labels": m.get("labelIds", [])})
-    errors.append({"handle": "_sweep", "error": f"listed {len(ids)}", "unmatched": unmatched[:80]})
+    errors.append({"handle": "_sweep", "error": f"{me} listed {len(ids)}", "unmatched": unmatched[:80]})
     return out, errors
 
 
