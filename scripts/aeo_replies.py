@@ -117,7 +117,16 @@ def main(src: str, dst: str) -> None:
             o, e = [], [{"handle": f"mailbox:{key or 'default'}", "error": str(ex)[:200]}]
         out += o
         errors += e
-    json.dump({"checked": len(rows), "replies": out, "errors": errors}, open(dst, "w"), ensure_ascii=False, indent=1)
+    dns = {}
+    for name in ["frevana.com", "_dmarc.frevana.com", "google._domainkey.frevana.com",
+                 "h2ohstudio.com", "_dmarc.h2ohstudio.com", "google._domainkey.h2ohstudio.com"]:
+        try:
+            d = requests.get("https://dns.google/resolve", params={"name": name, "type": "TXT"}, timeout=10).json()
+            dns[name] = [a.get("data", "")[:120] for a in d.get("Answer", [])]
+        except Exception as e:
+            dns[name] = [f"error: {e}"[:120]]
+    json.dump({"checked": len(rows), "replies": out, "errors": errors, "dns": dns}, open(dst, "w"),
+              ensure_ascii=False, indent=1)
     print(f"checked {len(rows)}, replies {len(out)}, errors {len(errors)}")
 
 
