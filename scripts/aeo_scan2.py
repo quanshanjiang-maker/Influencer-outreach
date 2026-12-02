@@ -179,14 +179,16 @@ def main(src, dst):
     EXCLUDE = {h.lower() for h in req["exclude"]}
     global MAX_PROFILE_CALLS
     MAX_PROFILE_CALLS = req.get("max_profiles", MAX_PROFILE_CALLS)
-    comps = {} if req.get("skip_competitors") else COMPETITORS
-    keywords = req.get("keywords") or KEYWORDS
+    comps = {} if req.get("skip_competitors") else req.get("competitors", COMPETITORS)
+    keywords = req.get("keywords", KEYWORDS)
+    comp_pages = req.get("comp_pages", 2)
+    comp_min = req.get("comp_min_faves", 3)
     top_faves = req.get("top_faves", 20)
     for comp, terms in comps.items():
         q = "(" + " OR ".join(terms) + f") lang:en since:{SINCE} -filter:replies"
-        for t in search(q + " min_faves:3", 2):
+        for t in search(q + f" min_faves:{comp_min}", comp_pages):
             add(t, comp, "competitor")
-        for t in search(q + " min_faves:10", 1, "Top"):
+        for t in search(q + " min_faves:10", comp_pages, "Top"):
             add(t, comp, "competitor")
     for kw in keywords:
         q = f"{kw} lang:en since:{SINCE} -filter:replies"
