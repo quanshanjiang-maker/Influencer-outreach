@@ -11,7 +11,7 @@ permissions:
 jobs:
   sample:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     env:
       APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
     steps:

@@ -11,8 +11,8 @@ from outreach.sources.apify_instagram import ApifyInstagramSource  # noqa: E402
 from outreach.sources.apify_tiktok import ApifyTikTokSource  # noqa: E402
 
 LO, HI = 200, 2000
-TK_TAGS = ["#tiktokshopaffiliate", "#newtiktokshopaffiliate", "#tiktokmademebuyit", "#smallcreator"]
-IG_TAGS = ["#amazoninfluencer", "#ltkcreator", "#amazonfinds", "#smallcreator"]
+TK_TAGS = ["#newaffiliate", "#tiktokshopcreator", "#affiliatemarketingforbeginners", "#tiktokshopfinds", "#amazonfinds"]
+IG_TAGS = ["#amazonstorefront", "#ltkfinds", "#shopmy", "#amazonfindsmom", "#newcreator", "#founditonamazon"]
 
 
 def _post(p) -> dict:
@@ -50,7 +50,7 @@ def main(out_path: str) -> None:
                 d["posts"].append(_post(p))
         except Exception as e:
             print("instagram", tag, "failed:", type(e).__name__)
-    cl = list(creators.values())[:80]
+    cl = list(creators.values())[:220]
     try:
         ig.enrich(cl)
     except Exception as e:
