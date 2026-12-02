@@ -202,6 +202,12 @@ def main(src, dst):
             continue
         if f < 20000 and p["following"] / max(f, 1) > 0.8:
             continue
+        if req.get("max_followers") and f > req["max_followers"]:
+            continue
+        if req.get("loc_regex") and not re.search(req["loc_regex"], p["location"] or "", re.I):
+            continue
+        if req.get("bio_regex") and not re.search(req["bio_regex"], p["bio"] or "", re.I):
+            continue
         pool.append(p)
     big = [p for p in pool if p["followers"] >= 50000]
     rest = sorted([p for p in pool if p["followers"] < 50000], key=lambda p: -len(p["evidence"]) * 1e6 - p["followers"])
