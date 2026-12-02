@@ -1,8 +1,8 @@
 """Post performance snapshots: X metrics into a Notion performance table.
 
-Each row in the Notion data source is one creator post with a "Post link".
-Every run refreshes the latest metrics (Views, Likes, Reposts, Replies, Quotes,
-Bookmarks, Last updated) and, once a post is 24 h / 72 h / 7 days old, fills
+Each row in the Creator Bank data source with a "帖子链接 Post link" is one creator
+post. Every run refreshes the latest metrics (Post views / likes / reposts /
+replies / quotes / bookmarks, Metrics updated) and, once a post is 24 h / 72 h / 7 days old, fills
 "Views 24h" / "Views 72h" / "Views 7d" if they are still empty. Rows whose
 "Views 7d" is already filled are left alone, so finished campaigns stop costing
 API calls. Columns other than these are never touched.
@@ -23,8 +23,10 @@ NOTION = "https://api.notion.com/v1"
 NOTION_VERSION = "2025-09-03"
 TWITTER = "https://api.twitterapi.io"
 SLOTS = (("Views 24h", 24), ("Views 72h", 72), ("Views 7d", 168))
-METRICS = {"Views": "viewCount", "Likes": "likeCount", "Reposts": "retweetCount",
-           "Replies": "replyCount", "Quotes": "quoteCount", "Bookmarks": "bookmarkCount"}
+POST_LINK = "帖子链接 Post link"
+UPDATED = "Metrics updated"
+METRICS = {"Post views": "viewCount", "Post likes": "likeCount", "Post reposts": "retweetCount",
+           "Post replies": "replyCount", "Post quotes": "quoteCount", "Post bookmarks": "bookmarkCount"}
 STATUS_ID = re.compile(r"/status(?:es)?/(\d+)")
 
 
@@ -58,7 +60,7 @@ def build_update(row_props: dict, tweet: dict, now: datetime) -> dict:
     views = int(tweet.get("viewCount") or 0)
     for col, key in METRICS.items():
         props[col] = {"number": int(tweet.get(key) or 0)}
-    props["Last updated"] = {"date": {"start": now.isoformat(timespec="seconds")}}
+    props[UPDATED] = {"date": {"start": now.isoformat(timespec="seconds")}}
     posted = parse_x_time(tweet.get("createdAt"))
     if posted is None:
         start = ((row_props.get("Posted at") or {}).get("date") or {}).get("start")
@@ -80,7 +82,7 @@ class Notion:
                                "Content-Type": "application/json"})
 
     def open_rows(self, data_source_id: str) -> list[dict]:
-        body = {"filter": {"and": [{"property": "Post link", "url": {"is_not_empty": True}},
+        body = {"filter": {"and": [{"property": POST_LINK, "url": {"is_not_empty": True}},
                                    {"property": "Views 7d", "number": {"is_empty": True}}]},
                 "page_size": 100}
         rows, cursor = [], None
@@ -124,7 +126,7 @@ def run(dry_run: bool = False, now: datetime | None = None) -> int:
     rows = notion.open_rows(os.environ["NOTION_PERF_DATA_SOURCE_ID"])
     by_id = {}
     for row in rows:
-        tid = tweet_id((row["properties"].get("Post link") or {}).get("url"))
+        tid = tweet_id((row["properties"].get(POST_LINK) or {}).get("url"))
         if tid:
             by_id[tid] = row
     tweets = fetch_tweets(list(by_id), os.environ["TWITTERAPI_IO_KEY"]) if by_id else {}
@@ -136,7 +138,7 @@ def run(dry_run: bool = False, now: datetime | None = None) -> int:
             continue
         props = build_update(row["properties"], t, now)
         slots = [k for k in props if k.startswith("Views ")]
-        print(f"{tid}: views={props['Views']['number']} snapshots={slots or '-'}")
+        print(f"{tid}: views={props['Post views']['number']} snapshots={slots or '-'}")
         if not dry_run:
             notion.update(row["id"], props)
         updated += 1

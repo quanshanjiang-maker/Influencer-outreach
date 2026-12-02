@@ -26,9 +26,9 @@ def test_due_slots():
 def test_build_update_fills_due_snapshot_and_posted_at():
     tweet = {"viewCount": 500, "likeCount": 7, "createdAt": x_time(NOW - timedelta(hours=30))}
     props = build_update({"Views 24h": {"number": None}}, tweet, NOW)
-    assert props["Views"] == {"number": 500}
-    assert props["Likes"] == {"number": 7}
-    assert props["Reposts"] == {"number": 0}
+    assert props["Post views"] == {"number": 500}
+    assert props["Post likes"] == {"number": 7}
+    assert props["Post reposts"] == {"number": 0}
     assert props["Views 24h"] == {"number": 500}
     assert "Views 72h" not in props
     assert "Posted at" in props

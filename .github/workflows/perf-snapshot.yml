@@ -1,10 +1,10 @@
 name: Post performance snapshots
 
-# Refreshes X post metrics in the Notion performance table and fills the
+# Refreshes X post metrics in the Notion Creator Bank table and fills the
 # 24h / 72h / 7d snapshot columns. Needs secrets NOTION_TOKEN (a Notion
-# internal integration added to the table), NOTION_PERF_DATA_SOURCE_ID and
+# internal integration added to Creator Bank), NOTION_PERF_DATA_SOURCE_ID and
 # TWITTERAPI_IO_KEY. Rows with "Views 7d" filled are skipped.
-# 刷新 Notion 表现表里的 X 帖子数据，并在发帖后 24h / 72h / 7 天填快照列。
+# 刷新 Creator Bank 里的 X 帖子数据，并在发帖后 24h / 72h / 7 天填快照列。
 
 on:
   workflow_dispatch: {}
