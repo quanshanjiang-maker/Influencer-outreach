@@ -64,6 +64,8 @@ def main(src: str, dst: str) -> None:
 
     errors = []
     for r in rows:
+        if not r.get("thread_id"):
+            continue
         try:
             t = requests.get(f"{API}/threads/{r['thread_id']}", headers=box._auth(),
                              params={"format": "full"}, timeout=20)
@@ -85,6 +87,21 @@ def main(src: str, dst: str) -> None:
                     add(r["handle"], full(m["id"]), "new_thread")
         except Exception as e:
             errors.append({"handle": r["handle"], "error": str(e)[:200]})
+    # Bounces come from the mail system, not the creator: match by the address in the text.
+    try:
+        s = requests.get(f"{API}/messages", headers=box._auth(), timeout=20,
+                         params={"q": "from:(mailer-daemon OR postmaster) newer_than:3d", "maxResults": 50})
+        s.raise_for_status()
+        for m in s.json().get("messages", []):
+            if m["id"] in seen:
+                continue
+            fm = full(m["id"])
+            body = (text_of(fm.get("payload", {})) + fm.get("snippet", "")).lower()
+            hit = [r["handle"] for r in rows if r["to"].lower() in body]
+            if hit:
+                add(hit[0], fm, "bounce")
+    except Exception as e:
+        errors.append({"handle": "bounces", "error": str(e)[:200]})
     json.dump({"checked": len(rows), "replies": out, "errors": errors}, open(dst, "w"), ensure_ascii=False, indent=1)
     print(f"checked {len(rows)}, replies {len(out)}, errors {len(errors)}")
 
