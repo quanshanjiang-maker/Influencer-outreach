@@ -22,7 +22,7 @@ def main(src: str, dst: str) -> None:
     for i, r in enumerate(rows):
         body = r["body"].replace("{name}", name or "The AEO Desk team")
         try:
-            m = box.send(r["to"], r["subject"], body)
+            m = box.send(r["to"], r["subject"], body, thread_id=r.get("thread_id", ""))
             out.append({"handle": r["handle"], "to": r["to"], "ok": True,
                         "thread_id": m.thread_id, "message_id": m.message_id})
             print(f"sent {i + 1}/{len(rows)}")
