@@ -174,6 +174,8 @@ def site_emails(url):
 def main(src, dst):
     global EXCLUDE
     req = json.load(open(src))
+    global SINCE
+    SINCE = req.get("since", SINCE)
     EXCLUDE = {h.lower() for h in req["exclude"]}
     global MAX_PROFILE_CALLS
     MAX_PROFILE_CALLS = req.get("max_profiles", MAX_PROFILE_CALLS)
@@ -224,6 +226,8 @@ def main(src, dst):
     out = {"calls": CALLS, "search_calls": searched, "people_found": len(people), "pool": len(pool),
            "checked": len(picked), "passed": passed,
            "failed": [{k: p[k] for k in ("handle", "followers", "stats")} for p in picked if p not in passed]}  # noqa
+    if req.get("dump_people"):
+        out["people"] = {p["handle"]: p["evidence"] for p in people.values()}
     json.dump(out, open(dst, "w"), ensure_ascii=False)
     print(f"done: {len(people)} found, {len(picked)} checked, {len(passed)} passed, {CALLS} calls", file=sys.stderr)
 
