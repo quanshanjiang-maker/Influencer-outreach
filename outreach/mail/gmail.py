@@ -101,6 +101,33 @@ class GmailMailbox(Mailbox):
         return out
 
 
+    def recent_from(self, senders: list[str], days: int = 7) -> list[tuple[str, str, Reply]]:
+        out: list[tuple[str, str, Reply]] = []
+        wanted = sorted({s.strip().lower() for s in senders if s and "@" in s})
+        for i in range(0, len(wanted), 20):  # keep each Gmail search query short
+            chunk = wanted[i:i + 20]
+            q = "from:(" + " OR ".join(chunk) + f") newer_than:{int(days)}d"
+            r = requests.get(f"{API}/messages", headers=self._auth(), timeout=20,
+                             params={"q": q, "includeSpamTrash": "true", "maxResults": 100})
+            r.raise_for_status()
+            for ref in r.json().get("messages", []) or []:
+                m = requests.get(f"{API}/messages/{ref['id']}", headers=self._auth(), timeout=20,
+                                 params={"format": "full"})
+                if not m.ok:
+                    continue
+                m = m.json()
+                h = self._headers(m)
+                sender = h.get("from", "")
+                addr = (re.search(r"[\w.+-]+@[\w.-]+", sender) or [""])[0].lower()
+                if addr not in chunk:
+                    continue
+                text = self._plain(m.get("payload", {})) or m.get("snippet", "")
+                out.append((addr, m.get("threadId", ""), Reply(
+                    sender=sender, date=h.get("date", ""), text=text,
+                    is_bounce=self.looks_like_bounce(sender, h.get("subject", "")))))
+        return out
+
+
 def authorize(client_secret_file: str) -> str:
     """Run the one-time browser consent flow and return a refresh token."""
     from google_auth_oauthlib.flow import InstalledAppFlow

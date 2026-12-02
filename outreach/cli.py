@@ -338,7 +338,8 @@ def cmd_replies(cfg, args) -> int:
     after, max_fu = int(sc.get("followup_after_days", 4)), int(sc.get("max_followups", 1))
     # followup_due rows are still waiting on an answer, so keep reading their threads too
     sent = [(row, r) for row, r in sheet.read_candidates()
-            if str(r.get("status", "")).strip() in ("sent", "followup_due")]
+            if str(r.get("status", "")).strip() in ("sent", "followup_due")
+            and not str(r.get("campaign", "")).strip()]  # campaign rows belong to `autopilot run`
     if not sent:
         print("No sent emails to check.")
         return 0
@@ -772,6 +773,12 @@ def cmd_counter_offer(cfg, args) -> int:
             time.sleep(random.uniform(20, 40))
         first = False
         body = amount["body"] if isinstance(amount, dict) else COUNTER_BODY.format(amount=amount)
+        if not isinstance(amount, dict):  # a counter-offer must show a real "$N" amount
+            from .negotiate import check_price_email
+            bad = check_price_email(body, amount)
+            if bad:
+                print(f"@{handle}: blocked before sending ({bad})")
+                continue
         new_status = amount.get("status", "countered") if isinstance(amount, dict) else "countered"
         try:
             box.send(email, subject, body, thread_id=thread,
@@ -895,6 +902,57 @@ def cmd_gmail_auth(cfg, args) -> int:
     return 0
 
 
+def cmd_autopilot(cfg, args) -> int:
+    """X autopilot. pick: approve today's creators; run: replies + negotiation + follow-ups;
+    sync: Notion Creator Bank; digest: who's ready / who needs the user. Prints no prices."""
+    import os
+
+    from . import autopilot
+
+    sheet = _sheet(cfg)
+    if args.action == "pick":
+        if not (args.criteria and args.campaign and args.count):
+            print("pick needs --criteria, --campaign and --count")
+            return 2
+        chosen = autopilot.pick(sheet.read_candidates(), args.criteria, args.campaign,
+                                args.template or "default", args.count, args.min_score)
+        rows = dict(sheet.read_candidates())
+        for n, _ in chosen:
+            print(f"  @{str(rows[n].get('username', '')).lstrip('@')}")
+        print(f"{'Would approve' if args.dry_run else 'Approved'} {len(chosen)} creators for {args.campaign}.")
+        if not args.dry_run:
+            sheet.update_candidates(chosen)
+        return 0
+    if args.action == "digest":
+        print(autopilot.digest(sheet.read_candidates()))
+        return 0
+    notion = None
+    if os.getenv("NOTION_TOKEN"):
+        from .notion_sync import Notion
+        notion = Notion(os.environ["NOTION_TOKEN"])
+    if args.action == "sync":
+        if notion is None:
+            print("NOTION_TOKEN is not set.")
+            return 2
+        c, u, _ = autopilot.sync(sheet, notion, dry_run=args.dry_run)
+        print(f"Notion: {c} new rows, {u} updated.")
+        return 0
+    # run: read Notion first so the user's 角色 choices are used, then sync the results back
+    from .notion_sync import page_role
+    roles = {k: page_role(p) for k, p in notion.index().items() if page_role(p)} if notion else {}
+    import anthropic
+    client = anthropic.Anthropic(api_key=cfg.anthropic_api_key)
+    model = cfg.models.get("replies", cfg.models.get("scoring", "claude-haiku-5-5"))
+    boxes = {c["address"]: m for c, m in _rotation(cfg, sheet).boxes}
+    counts = autopilot.run(sheet, boxes, client, model, roles, templates=sheet.read_templates(),
+                           dry_run=args.dry_run)
+    print("Autopilot: " + (", ".join(f"{k}={v}" for k, v in sorted(counts.items())) or "no change"))
+    if notion and not args.dry_run:
+        c, u, _ = autopilot.sync(sheet, notion)
+        print(f"Notion: {c} new rows, {u} updated.")
+    return 0
+
+
 def cmd_slack(cfg, args) -> int:
     import anthropic
 
@@ -995,6 +1053,14 @@ def main(argv: list[str] | None = None) -> int:
     ar.add_argument("--platform", required=True)
     ar.add_argument("--dry-run", action="store_true")
     sub.add_parser("test-email", help="send one test email from each mailbox to itself")
+    au = sub.add_parser("autopilot", help="X autopilot: pick | run | sync | digest")
+    au.add_argument("action", choices=["pick", "run", "sync", "digest"])
+    au.add_argument("--criteria", help="pick: criteria row name")
+    au.add_argument("--campaign", help="pick: campaign name (Notion Campaign column)")
+    au.add_argument("--template", help="pick: Templates row for the first email (default: default)")
+    au.add_argument("--count", type=int, help="pick: how many creators")
+    au.add_argument("--min-score", type=float, default=7)
+    au.add_argument("--dry-run", action="store_true")
     sl = sub.add_parser("slack", help="Slack bot: post the shortlist and answer thread replies")
     sl.add_argument("action", choices=["digest", "poll", "listen"])
     sl.add_argument("--dry-run", action="store_true", help="digest: print instead of posting")
@@ -1008,7 +1074,7 @@ def main(argv: list[str] | None = None) -> int:
     cfg = load_config(args.config)
     return {"setup-sheet": cmd_setup_sheet, "gray-contacted": cmd_gray_contacted, "search": cmd_search, "score": cmd_score, "emails": cmd_emails,
             "approve": cmd_approve, "send": cmd_send, "replies": cmd_replies,
-            "slack": cmd_slack, "test-email": cmd_test_email,
+            "slack": cmd_slack, "test-email": cmd_test_email, "autopilot": cmd_autopilot,
             "criteria-import": cmd_criteria_import, "template-import": cmd_template_import, "archive-candidates": cmd_archive, "sort-candidates": cmd_sort, "find-candidates": cmd_find, "list-candidates": cmd_list, "x-profiles": cmd_profiles, "set-fields": cmd_set_fields, "dump-replies": cmd_dump_replies, "dump-shortlist": cmd_dump_shortlist, "socials": cmd_socials, "counter-offer": cmd_counter_offer, "dump-threads": cmd_dump_threads, "gmail-auth": cmd_gmail_auth, "google-auth": cmd_gmail_auth}[args.cmd](cfg, args)
 
 

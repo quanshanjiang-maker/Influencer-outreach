@@ -54,6 +54,9 @@ on:
           - counter-offer
           - dump-threads
           - slack digest --dry-run
+          - autopilot digest
+          - autopilot sync --dry-run
+          - autopilot run --dry-run
       extra:
         description: "Extra flags, e.g. --limit 20, or for approve: --min-score 8 --skip youtube:foo (optional)"
         required: false
@@ -78,9 +81,12 @@ jobs:
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
       GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
       GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
-      GMAIL2_ADDRESS: ${{ secrets.GMAIL2_ADDRESS }}
-      GMAIL2_APP_PASSWORD: ${{ secrets.GMAIL2_APP_PASSWORD }}
-      GMAIL2_WARMUP_START: ${{ secrets.GMAIL2_WARMUP_START }}
+      ECHO_GMAIL_ADDRESS: ${{ secrets.ECHO_GMAIL_ADDRESS }}
+      ECHO_GOOGLE_REFRESH_TOKEN: ${{ secrets.ECHO_GOOGLE_REFRESH_TOKEN }}
+      ECHO_GOOGLE_CLIENT_ID: ${{ secrets.ECHO_GOOGLE_CLIENT_ID }}
+      ECHO_GOOGLE_CLIENT_SECRET: ${{ secrets.ECHO_GOOGLE_CLIENT_SECRET }}
+      NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+      NOTION_CREATOR_DATA_SOURCE_ID: ${{ secrets.NOTION_CREATOR_DATA_SOURCE_ID }}
       SENDER_NAME: ${{ secrets.SENDER_NAME }}
       COMPANY_MAIL_PASSWORD: ${{ secrets.COMPANY_MAIL_PASSWORD }}
       SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}

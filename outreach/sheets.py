@@ -25,6 +25,9 @@ CANDIDATE_HEADERS = [
     "icp_fit", "location", "account_created", "dm_open",
     "competitor", "competitor_post", "competitor_post_date", "competitor_post_text", "avg_views",
     "avg_replies", "median_replies", "template",
+    # X autopilot (outreach/autopilot.py)
+    "campaign", "role", "seen_replies", "our_offer", "max_offer", "suggested_offer", "agreed_price",
+    "second_price", "nego_round", "nego_note",
 ]
 
 # X rates: a plain post, a thread, a retweet and a quote post (quote tweet).

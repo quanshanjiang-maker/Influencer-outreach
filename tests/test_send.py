@@ -136,3 +136,16 @@ def test_optional_mailbox_skipped_until_configured(monkeypatch):
     monkeypatch.setenv("X2_TOKEN", "t")
     got = active_mailboxes([main, extra])
     assert [c["name"] for c in got] == ["main", "extra"] and got[1]["daily_limit"] == 5
+
+
+def test_rotation_skips_cold_false_mailbox_for_first_emails():
+    from outreach.send import Rotation
+
+    class B:
+        def __init__(self, a):
+            self.address = a
+    old, echo = B("old@x.com"), B("echo@x.com")
+    rot = Rotation([({"address": "old@x.com", "cold": False, "daily_limit": 8}, old),
+                    ({"address": "echo@x.com", "daily_limit": 5}, echo)])
+    assert {rot.next().address for _ in range(4)} == {"echo@x.com"}
+    assert rot.by_address("old@x.com") is old  # still answers its own threads

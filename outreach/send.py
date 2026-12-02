@@ -133,9 +133,13 @@ class Rotation:
         return next((m for c, m in self.boxes if c["address"] == address), None)
 
     def next(self) -> Mailbox | None:
+        """Mailbox for a new (cold) email. A mailbox with `cold: false` is skipped: it only answers
+        its own threads (e.g. an older address recovering its reputation)."""
         for _ in range(len(self.boxes)):
             conf, box = self.boxes[self._i % len(self.boxes)]
             self._i += 1
+            if conf.get("cold") is False:
+                continue
             if self.remaining(conf["address"]) > 0:
                 return box
         return None
