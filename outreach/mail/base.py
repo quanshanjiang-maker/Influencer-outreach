@@ -50,6 +50,12 @@ class Mailbox(ABC):
     def replies(self, thread_id: str) -> list[Reply]:
         """Messages in the thread that were not sent by this mailbox, oldest first."""
 
+    def recent_from(self, senders: list[str], days: int = 7) -> list[tuple[str, str, Reply]]:
+        """(sender address, thread id, message) for mail from these addresses in the last `days`,
+        in any folder including spam. Catches replies sent as a new email or filtered to spam.
+        Mailboxes that can't search return nothing."""
+        return []
+
     @staticmethod
     def looks_like_bounce(sender: str, subject: str = "") -> bool:
         s = f"{sender} {subject}".lower()
