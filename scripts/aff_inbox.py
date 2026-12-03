@@ -69,7 +69,7 @@ def scan(b: GmailMailbox, label: str) -> list:
             continue
         tid = m.get("threadId", "")
         if tid not in subj_cache:
-            t = get(b, f"{API}/threads/{tid}", {"format": "metadata", "metadataHeaders": ["Subject", "From", "To"]})
+            t = get(b, f"{API}/threads/{tid}", {"format": "full"})
             msgs = t.get("messages", [])
             first = b._headers(msgs[0]) if msgs else {}
             ours = [b._headers(x).get("to", "") for x in msgs if "SENT" in x.get("labelIds", [])]
