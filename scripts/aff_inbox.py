@@ -1,0 +1,92 @@
+"""One-off, read-only: list inbound mail since 2026-11-24 in both mailboxes (spam and trash included)
+so replies to the interview invitations can be sorted. Output is encrypted by the workflow."""
+import base64
+import json
+import os
+import sys
+import time
+
+import requests
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from outreach.mail.gmail import API, GmailMailbox  # noqa: E402
+
+
+def text_of(part: dict) -> str:
+    if part.get("mimeType") == "text/plain" and part.get("body", {}).get("data"):
+        return base64.urlsafe_b64decode(part["body"]["data"] + "==").decode("utf-8", "replace")
+    for p in part.get("parts", []) or []:
+        t = text_of(p)
+        if t:
+            return t
+    return ""
+
+
+def strip_quote(t: str) -> str:
+    out = []
+    for line in t.splitlines():
+        s = line.strip()
+        if s.startswith(">") or (s.startswith("On ") and s.endswith("wrote:")):
+            break
+        out.append(line)
+    return "\n".join(out).strip()[:2500]
+
+
+def box(pre: str) -> GmailMailbox:
+    e = os.environ
+    return GmailMailbox(e[pre + "GMAIL_ADDRESS"].strip(), "", e.get(pre + "GOOGLE_CLIENT_ID") or e["GOOGLE_CLIENT_ID"],
+                        e.get(pre + "GOOGLE_CLIENT_SECRET") or e["GOOGLE_CLIENT_SECRET"], e[pre + "GOOGLE_REFRESH_TOKEN"])
+
+
+def get(b, url, params):
+    for i in range(4):
+        r = requests.get(url, headers=b._auth(), params=params, timeout=30)
+        if r.status_code in (403, 429, 500, 503) and i < 3:
+            time.sleep(2 ** i * 3)
+            continue
+        r.raise_for_status()
+        return r.json()
+
+
+def scan(b: GmailMailbox, label: str) -> list:
+    me = b.address.lower()
+    ids, token = [], None
+    while True:
+        p = {"q": "after:2026/11/24", "includeSpamTrash": "true", "maxResults": 500}
+        if token:
+            p["pageToken"] = token
+        j = get(b, f"{API}/messages", p)
+        ids += [m["id"] for m in j.get("messages", [])]
+        token = j.get("nextPageToken")
+        if not token or len(ids) > 3000:
+            break
+    out, subj_cache = [], {}
+    for mid in ids:
+        m = get(b, f"{API}/messages/{mid}", {"format": "full"})
+        h = b._headers(m)
+        sender = h.get("from", "")
+        if me in sender.lower() or "SENT" in m.get("labelIds", []):
+            continue
+        tid = m.get("threadId", "")
+        if tid not in subj_cache:
+            t = get(b, f"{API}/threads/{tid}", {"format": "metadata", "metadataHeaders": ["Subject", "From", "To"]})
+            msgs = t.get("messages", [])
+            first = b._headers(msgs[0]) if msgs else {}
+            ours = [b._headers(x).get("to", "") for x in msgs if "SENT" in x.get("labelIds", [])]
+            subj_cache[tid] = {"first_subject": first.get("subject", ""), "first_from": first.get("from", ""),
+                               "we_sent_to": ours[:3], "n": len(msgs)}
+        out.append({"mailbox": label, "id": mid, "thread_id": tid, "from": sender, "to": h.get("to", ""),
+                    "date": h.get("date", ""), "subject": h.get("subject", ""), "labels": m.get("labelIds", []),
+                    "thread": subj_cache[tid], "text": strip_quote(text_of(m.get("payload", {}))) or m.get("snippet", "")})
+    print(label, "messages", len(ids), "inbound kept", len(out))
+    return out
+
+
+if __name__ == "__main__":
+    res = []
+    for pre, label in (("ECHO_", "echo"), ("", "h2oh")):
+        try:
+            res += scan(box(pre), label)
+        except Exception as e:
+            print(label, "failed:", type(e).__name__, str(e)[:200])
+    json.dump(res, open(sys.argv[1], "w"))
