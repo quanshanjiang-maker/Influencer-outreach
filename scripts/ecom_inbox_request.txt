@@ -1,1 +1,2 @@
 2026-12-03 23:15 UTC: scan both mailboxes for quote replies (read-only)
+2026-12-03 23:40 UTC: rerun with error reporting

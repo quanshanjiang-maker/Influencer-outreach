@@ -70,6 +70,7 @@ def scan(b: GmailMailbox, label: str) -> list:
             errs += 1
             if errs <= 3:
                 print(label, "message failed:", str(e)[:300])
+                out.append({"mailbox": label, "error": "message: " + str(e)[:300]})
             continue
         h = b._headers(m)
         sender = h.get("from", "")
@@ -90,6 +91,7 @@ def scan(b: GmailMailbox, label: str) -> list:
                     "date": h.get("date", ""), "subject": h.get("subject", ""), "labels": m.get("labelIds", []),
                     "thread": subj_cache[tid], "text": strip_quote(text_of(m.get("payload", {}))) or m.get("snippet", "")})
     print(label, "messages", len(ids), "inbound kept", len(out), "errors", errs)
+    out.append({"mailbox": label, "error": f"summary: listed {len(ids)}, kept {len(out)}, errors {errs}"})
     return out
 
 
@@ -110,4 +112,5 @@ if __name__ == "__main__":
             res += scan(box(pre), label)
         except Exception as e:
             print(label, "failed:", type(e).__name__, str(e)[:200])
+            res.append({"mailbox": label, "error": type(e).__name__ + ": " + str(e)[:400]})
     json.dump(res, open(sys.argv[1], "w"))
