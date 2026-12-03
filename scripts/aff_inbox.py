@@ -53,7 +53,7 @@ def scan(b: GmailMailbox, label: str) -> list:
     me = b.address.lower()
     ids, token = [], None
     while True:
-        p = {"q": "after:2026/11/24", "includeSpamTrash": "true", "maxResults": 500}
+        p = {"q": "after:2026/12/02", "includeSpamTrash": "true", "maxResults": 500}
         if token:
             p["pageToken"] = token
         j = get(b, f"{API}/messages", p)
@@ -105,7 +105,7 @@ if __name__ == "__main__" and os.environ.get("THREAD_ID"):
 
 if __name__ == "__main__":
     res = []
-    for pre, label in (("", "h2oh"),):
+    for pre, label in (("ECHO_", "echo"), ("", "h2oh")):
         try:
             res += scan(box(pre), label)
         except Exception as e:
