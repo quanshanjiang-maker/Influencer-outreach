@@ -1,0 +1,28 @@
+name: Deliverability test (one-off, mail-tester only)
+
+on:
+  push:
+    branches: [claude/project-thread-bnpw58]
+    paths: [scripts/deliverability_test.txt]
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+      GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+      SENDER_NAME: ${{ secrets.SENDER_NAME }}
+      ECHO_GMAIL_ADDRESS: ${{ secrets.ECHO_GMAIL_ADDRESS }}
+      ECHO_GOOGLE_REFRESH_TOKEN: ${{ secrets.ECHO_GOOGLE_REFRESH_TOKEN }}
+      ECHO_GOOGLE_CLIENT_ID: ${{ secrets.ECHO_GOOGLE_CLIENT_ID }}
+      ECHO_GOOGLE_CLIENT_SECRET: ${{ secrets.ECHO_GOOGLE_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python scripts/deliverability_test.py $(cat scripts/deliverability_test.txt)
