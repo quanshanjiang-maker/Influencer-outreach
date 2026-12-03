@@ -28,7 +28,6 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests
-          rm -f k.txt
       - name: Scan
         run: python scripts/ecom_inbox.py sent.json
       - name: Encrypt result and commit
