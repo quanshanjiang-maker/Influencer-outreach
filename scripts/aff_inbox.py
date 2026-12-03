@@ -93,6 +93,16 @@ def scan(b: GmailMailbox, label: str) -> list:
     return out
 
 
+def thread_dump(b, tid):
+    t = get(b, f"{API}/threads/{tid}", {"format": "full"})
+    return [{"from": b._headers(m).get("from", ""), "date": b._headers(m).get("date", ""), "labels": m.get("labelIds", []),
+             "text": strip_quote(text_of(m.get("payload", {})))[:1500]} for m in t.get("messages", [])]
+
+
+if __name__ == "__main__" and os.environ.get("THREAD_ID"):
+    json.dump(thread_dump(box(""), os.environ["THREAD_ID"]), open(sys.argv[1], "w"))
+    sys.exit(0)
+
 if __name__ == "__main__":
     res = []
     for pre, label in (("", "h2oh"),):
