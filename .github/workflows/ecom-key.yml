@@ -1,0 +1,32 @@
+name: E-commerce scan key (one-off)
+
+on:
+  push:
+    branches: [claude/project-thread-v688bt]
+    paths: [data/ecom/keyreq.txt]
+
+permissions:
+  contents: write
+
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate runner key
+        run: |
+          mkdir -p .ecom-key
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out .ecom-key/priv.pem
+          openssl pkey -in .ecom-key/priv.pem -pubout -out data/ecom/runner_pub.pem
+      - uses: actions/cache/save@v4
+        with:
+          path: .ecom-key
+          key: ecom-runner-key-v1
+      - name: Commit public key
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data/ecom/runner_pub.pem
+          git commit -m "E-commerce scan runner public key [skip ci]"
+          git pull --rebase origin ${{ github.ref_name }}
+          git push

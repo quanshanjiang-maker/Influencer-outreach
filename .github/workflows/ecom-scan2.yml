@@ -1,0 +1,49 @@
+name: E-commerce creator scan, round 2 (one-off)
+
+on:
+  push:
+    branches: [claude/project-thread-v688bt]
+    paths: [data/ecom/req2.enc]
+
+permissions:
+  contents: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TWITTERAPI_IO_KEY: ${{ secrets.TWITTERAPI_IO_KEY }}
+      HUNTER_API_KEY: ${{ secrets.HUNTER_API_KEY }}
+      MILLIONVERIFIER_API_KEY: ${{ secrets.MILLIONVERIFIER_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - uses: actions/cache/restore@v4
+        with:
+          path: .ecom-key
+          key: ecom-runner-key-v1
+          fail-on-cache-miss: true
+      - name: Decrypt request
+        run: |
+          openssl pkeyutl -decrypt -inkey .ecom-key/priv.pem -in data/ecom/req2_key.enc -out k.txt
+          openssl enc -d -aes-256-cbc -pbkdf2 -in data/ecom/req2.enc -out req.json -pass file:k.txt
+          rm -f k.txt
+      - run: python scripts/ecom_scan2.py req.json out.json
+      - name: Encrypt and commit
+        if: always()
+        run: |
+          test -f out.json || echo '{"error":"no output"}' > out.json
+          openssl rand -hex 32 > k.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in out.json -out data/ecom/scan2.enc -pass file:k.txt
+          openssl pkeyutl -encrypt -pubin -inkey data/ecom/pub.pem -in k.txt -out data/ecom/scan2_key.enc
+          rm -f k.txt out.json req.json
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data/ecom/scan2.enc data/ecom/scan2_key.enc
+          git commit -m "E-commerce creator scan round 2 (encrypted) [skip ci]"
+          git pull --rebase origin ${{ github.ref_name }}
+          git push
