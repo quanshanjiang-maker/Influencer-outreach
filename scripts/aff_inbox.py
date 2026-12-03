@@ -1,4 +1,4 @@
-"""One-off, read-only: list inbound mail since 2026-11-24 in both mailboxes (spam and trash included)
+"""One-off, read-only (rerun 12-03 17:30 UTC): list inbound mail in both mailboxes (spam and trash included)
 so replies to the interview invitations can be sorted. Output is encrypted by the workflow."""
 import base64
 import json
