@@ -1,7 +1,7 @@
 """One-off: send the approved AEO Desk launch emails from the tool's Gmail mailbox.
 
 Usage: python scripts/aeo_send.py payload.json sent.json
-payload.json: [{"handle", "to", "subject", "body", "mailbox"?, "delay"?}]; "{name}" in body becomes SENDER_NAME.
+payload.json: [{"handle", "to", "subject", "body", "mailbox"?, "delay"?, "bcc"?}]; "{name}" in body becomes SENDER_NAME.
 """
 import json
 import os
@@ -33,7 +33,7 @@ def main(src: str, dst: str) -> None:
         body = r["body"].replace("{name}", name or "The AEO Desk team")
         try:
             box = mailbox(r.get("mailbox", ""))
-            m = box.send(r["to"], r["subject"], body, thread_id=r.get("thread_id", ""))
+            m = box.send(r["to"], r["subject"], body, thread_id=r.get("thread_id", ""), bcc=r.get("bcc", ""))
             out.append({"handle": r["handle"], "to": r["to"], "ok": True,
                         "thread_id": m.thread_id, "message_id": m.message_id})
             print(f"sent {i + 1}/{len(rows)}")
