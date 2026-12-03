@@ -20,7 +20,7 @@ import ecom_scan as E  # noqa: E402
 
 HUNTER = os.environ.get("HUNTER_API_KEY")
 MV = os.environ.get("MILLIONVERIFIER_API_KEY")
-HUNTER_MAX = 70
+HUNTER_MAX = 90
 hunter_used = 0
 SOCIAL = ("x.com", "twitter.com", "instagram.com", "tiktok.com", "youtube.com", "youtu.be", "facebook.com",
           "linkedin.com", "threads.net", "t.co", "linktr.ee", "beacons.ai", "bio.link", "stan.store", "carrd.co",
