@@ -1,0 +1,37 @@
+name: E-commerce creator scan (one-off)
+
+on:
+  push:
+    branches: [claude/project-thread-v688bt]
+    paths: [scripts/ecom_scan.py, data/ecom/run.txt]
+
+permissions:
+  contents: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TWITTERAPI_IO_KEY: ${{ secrets.TWITTERAPI_IO_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python scripts/ecom_scan.py out.json
+      - name: Encrypt and commit
+        if: always()
+        run: |
+          test -f out.json || echo '{"error":"no output"}' > out.json
+          openssl rand -hex 32 > k.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in out.json -out data/ecom/scan.enc -pass file:k.txt
+          openssl pkeyutl -encrypt -pubin -inkey data/ecom/pub.pem -in k.txt -out data/ecom/scan_key.enc
+          rm -f k.txt out.json
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data/ecom/scan.enc data/ecom/scan_key.enc
+          git commit -m "E-commerce creator scan (encrypted) [skip ci]"
+          git pull --rebase origin ${{ github.ref_name }}
+          git push
