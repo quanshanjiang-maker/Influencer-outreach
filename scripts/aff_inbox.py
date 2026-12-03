@@ -44,7 +44,8 @@ def get(b, url, params):
         if r.status_code in (403, 429, 500, 503) and i < 3:
             time.sleep(2 ** i * 3)
             continue
-        r.raise_for_status()
+        if not r.ok:
+            raise RuntimeError(f"{r.status_code} {r.text[:300]}")
         return r.json()
 
 
@@ -61,15 +62,25 @@ def scan(b: GmailMailbox, label: str) -> list:
         if not token or len(ids) > 3000:
             break
     out, subj_cache = [], {}
+    errs = 0
     for mid in ids:
-        m = get(b, f"{API}/messages/{mid}", {"format": "full"})
+        try:
+            m = get(b, f"{API}/messages/{mid}", {"format": "full"})
+        except Exception as e:
+            errs += 1
+            if errs <= 3:
+                print(label, "message failed:", str(e)[:300])
+            continue
         h = b._headers(m)
         sender = h.get("from", "")
         if me in sender.lower() or "SENT" in m.get("labelIds", []):
             continue
         tid = m.get("threadId", "")
         if tid not in subj_cache:
-            t = get(b, f"{API}/threads/{tid}", {"format": "full"})
+            try:
+                t = get(b, f"{API}/threads/{tid}", {"format": "full"})
+            except Exception:
+                t = {}
             msgs = t.get("messages", [])
             first = b._headers(msgs[0]) if msgs else {}
             ours = [b._headers(x).get("to", "") for x in msgs if "SENT" in x.get("labelIds", [])]
@@ -78,13 +89,13 @@ def scan(b: GmailMailbox, label: str) -> list:
         out.append({"mailbox": label, "id": mid, "thread_id": tid, "from": sender, "to": h.get("to", ""),
                     "date": h.get("date", ""), "subject": h.get("subject", ""), "labels": m.get("labelIds", []),
                     "thread": subj_cache[tid], "text": strip_quote(text_of(m.get("payload", {}))) or m.get("snippet", "")})
-    print(label, "messages", len(ids), "inbound kept", len(out))
+    print(label, "messages", len(ids), "inbound kept", len(out), "errors", errs)
     return out
 
 
 if __name__ == "__main__":
     res = []
-    for pre, label in (("ECHO_", "echo"), ("", "h2oh")):
+    for pre, label in (("", "h2oh"),):
         try:
             res += scan(box(pre), label)
         except Exception as e:
