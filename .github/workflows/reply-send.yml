@@ -1,0 +1,53 @@
+name: Thread reply, step 2 (one-off, approved in chat)
+on:
+  push:
+    branches: [claude/project-thread-fu356m]
+    paths: [data/reply/payload.enc]
+permissions:
+  contents: write
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+      GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+      SENDER_NAME: ${{ secrets.SENDER_NAME }}
+      ECHO_GMAIL_ADDRESS: ${{ secrets.ECHO_GMAIL_ADDRESS }}
+      ECHO_GOOGLE_REFRESH_TOKEN: ${{ secrets.ECHO_GOOGLE_REFRESH_TOKEN }}
+      ECHO_GOOGLE_CLIENT_ID: ${{ secrets.ECHO_GOOGLE_CLIENT_ID }}
+      ECHO_GOOGLE_CLIENT_SECRET: ${{ secrets.ECHO_GOOGLE_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - uses: actions/cache/restore@v4
+        with:
+          path: .reply-key
+          key: thread-reply-key-v1
+          fail-on-cache-miss: true
+      - name: Decrypt payload
+        run: |
+          openssl pkeyutl -decrypt -inkey .reply-key/priv.pem -in data/reply/payload_key.enc -out k.txt
+          openssl enc -d -aes-256-cbc -pbkdf2 -in data/reply/payload.enc -out payload.json -pass file:k.txt
+          rm -f k.txt
+      - name: Send
+        run: python scripts/thread_reply.py payload.json result.json
+      - name: Encrypt result and commit
+        if: always()
+        run: |
+          test -f result.json || echo '[]' > result.json
+          openssl rand -hex 32 > k.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in result.json -out data/reply/result.enc -pass file:k.txt
+          openssl pkeyutl -encrypt -pubin -inkey data/inbox/pub.pem -in k.txt -out data/reply/result_key.enc
+          rm -f k.txt result.json payload.json
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data/reply/result.enc data/reply/result_key.enc
+          git commit -m "Thread reply result (encrypted) [skip ci]"
+          git pull --rebase origin ${{ github.ref_name }}
+          git push

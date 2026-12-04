@@ -1,0 +1,27 @@
+name: Thread reply, step 1 (one-off key)
+on:
+  push:
+    branches: [claude/project-thread-fu356m]
+    paths: [scripts/reply_key_request.txt]
+permissions:
+  contents: write
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p .reply-key data/reply
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out .reply-key/priv.pem
+          openssl pkey -in .reply-key/priv.pem -pubout -out data/reply/send_pub.pem
+      - uses: actions/cache/save@v4
+        with:
+          path: .reply-key
+          key: thread-reply-key-v1
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data/reply/send_pub.pem
+          git commit -m "Thread reply public key [skip ci]"
+          git pull --rebase origin ${{ github.ref_name }}
+          git push
