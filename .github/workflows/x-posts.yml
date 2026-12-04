@@ -1,0 +1,29 @@
+name: X posts lookup (one-off, read-only)
+
+on:
+  push:
+    branches: [claude/project-thread-brb33t]
+    paths: [data/launch/x_handles.txt]
+
+permissions:
+  contents: write
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    env:
+      TWITTERAPI_IO_KEY: ${{ secrets.TWITTERAPI_IO_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python scripts/x_posts.py data/launch/x_handles.txt data/launch/x_posts.json
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data/launch/x_posts.json
+          git commit -m "X posts lookup result [skip ci]"
+          git pull --rebase origin ${{ github.ref_name }}
+          git push
