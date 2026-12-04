@@ -21,7 +21,7 @@ for h in lines[1:]:
         continue
     r = requests.get("https://api.twitterapi.io/twitter/tweet/advanced_search", timeout=30,
                      headers={"X-API-Key": os.environ["TWITTERAPI_IO_KEY"]},
-                     params={"query": f"from:{h} since:{since}", "queryType": "Latest"})
+                     params={"query": h[2:] if h.startswith("q=") else f"from:{h} since:{since}", "queryType": "Latest"})
     if not r.ok:
         out[h] = {"error": f"{r.status_code} {r.text[:200]}"}
         continue
