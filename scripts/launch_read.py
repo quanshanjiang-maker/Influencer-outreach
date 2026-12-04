@@ -51,7 +51,7 @@ def main(src, dst):
     for r in rows:
         for addr, h in boxes.items():
             try:
-                q = f"from:{r['to']} newer_than:3d"
+                q = r.get("q") or f"from:{r['to']} newer_than:3d"
                 for m in get(h, "/messages", q=q, maxResults=10, includeSpamTrash="true").get("messages", []):
                     d = get(h, f"/messages/{m['id']}", format="full")
                     hd = {x["name"].lower(): x["value"] for x in d["payload"].get("headers", [])}
