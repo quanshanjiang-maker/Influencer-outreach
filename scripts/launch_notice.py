@@ -31,19 +31,24 @@ class Box:
     def get(self, path, **params):
         for attempt in range(4):
             r = requests.get(API + path, headers=self.h, params=params, timeout=30)
-            if r.status_code == 429:
-                time.sleep(5 * (attempt + 1))
+            if r.status_code in (403, 429) and "ateLimit" in r.text:
+                time.sleep(15 * (attempt + 1))
                 continue
-            r.raise_for_status()
+            if not r.ok:
+                raise RuntimeError(f"{r.status_code} {path}: {r.text[:200]}")
             return r.json()
-        r.raise_for_status()
+        raise RuntimeError(f"{r.status_code} {path}: {r.text[:200]}")
 
     def newest_thread(self, addr: str):
         q = f"(to:{addr} OR from:{addr} OR cc:{addr}) newer_than:14d"
         msgs = self.get("/messages", q=q, maxResults=10, includeSpamTrash="true").get("messages", [])
         best = None
         for m in msgs:
-            d = self.get(f"/messages/{m['id']}", format="minimal")
+            d = self.get(f"/messages/{m['id']}", format="metadata", metadataHeaders=["From"])
+            frm = hdrs(d).get("from", "").lower()
+            # Skip Bcc copies of mail the other mailbox sent: the thread must be this mailbox's or the creator's.
+            if self.address.lower() not in frm and addr.lower() not in frm:
+                continue
             if best is None or int(d["internalDate"]) > best[0]:
                 best = (int(d["internalDate"]), d["threadId"])
         return best
