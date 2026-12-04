@@ -1,0 +1,32 @@
+name: Launch notice, step 1 (one-off key)
+
+# One-time keypair: the private key stays in this branch's Actions cache; the public key is committed
+# so the email payload can be encrypted before it is pushed.
+on:
+  push:
+    branches: [claude/project-thread-brb33t]
+    paths: [scripts/launch_notice_request.txt]
+
+permissions:
+  contents: write
+
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p .launch-key data/launch
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out .launch-key/priv.pem
+          openssl pkey -in .launch-key/priv.pem -pubout -out data/launch/send_pub.pem
+      - uses: actions/cache/save@v4
+        with:
+          path: .launch-key
+          key: launch-notice-key-v1
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data/launch/send_pub.pem
+          git commit -m "Launch notice public key [skip ci]"
+          git pull --rebase origin ${{ github.ref_name }}
+          git push
