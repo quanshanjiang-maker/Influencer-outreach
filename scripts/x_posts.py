@@ -27,5 +27,5 @@ for h in lines[1:]:
         continue
     out[h] = [{"url": t.get("url"), "created": t.get("createdAt"), "text": (t.get("text") or "")[:400],
                "in_reply_to": t.get("inReplyToId"), "quoted": (t.get("quoted_tweet") or {}).get("id"),
-               "views": t.get("viewCount")} for t in r.json().get("tweets") or []]
+               "views": t.get("viewCount"), "urls": [u.get("expanded_url") for u in ((t.get("entities") or {}).get("urls") or [])]} for t in r.json().get("tweets") or []]
 json.dump(out, open(sys.argv[2], "w"), indent=1)
