@@ -1,2 +1,3 @@
 2026-12-04 14:50 UTC: scan both mailboxes since 12-03 (read-only)
 2026-12-04 17:00 UTC: rescan both mailboxes (read-only)
+2026-12-04 17:50 UTC: rescan (read-only)

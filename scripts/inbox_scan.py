@@ -53,7 +53,7 @@ def scan(b: GmailMailbox, label: str) -> list:
     me = b.address.lower()
     ids, token = [], None
     while True:
-        p = {"q": "after:2026/12/03", "includeSpamTrash": "true", "maxResults": 500}
+        p = {"q": "after:2026/12/04", "includeSpamTrash": "true", "maxResults": 500}
         if token:
             p["pageToken"] = token
         j = get(b, f"{API}/messages", p)
