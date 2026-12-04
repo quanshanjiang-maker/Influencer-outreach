@@ -66,7 +66,7 @@ def main(src, dst):
     for r in rows:
         res = {"handle": r["handle"], "to": r["to"], "ok": False}
         try:
-            found = [(b.newest_thread(r["to"]), k) for k, b in boxes.items()]
+            found = [(b.newest_thread(r["to"]), k) for k, b in boxes.items() if not r.get("mailbox") or r["mailbox"] == k]
             found = [(f, k) for f, k in found if f]
             if not found:
                 res["error"] = "no existing thread in either mailbox; skipped"
