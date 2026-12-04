@@ -15,7 +15,7 @@ for h in lines[1:]:
     if h.startswith("ids="):
         r = requests.get("https://api.twitterapi.io/twitter/tweets", timeout=30,
                          headers={"X-API-Key": os.environ["TWITTERAPI_IO_KEY"]}, params={"tweet_ids": h[4:]})
-        out[h] = [{"url": t.get("url"), "author": (t.get("author") or {}).get("userName"), "created": t.get("createdAt"),
+        out[h] = [{"url": t.get("url"), "author": (t.get("author") or {}).get("userName"), "quoted": (t.get("quoted_tweet") or {}).get("id"), "created": t.get("createdAt"),
                    "text": (t.get("text") or "")[:400], "entities_urls": [u.get("expanded_url") for u in
                    ((t.get("entities") or {}).get("urls") or [])]} for t in r.json().get("tweets") or []] if r.ok else {"error": r.text[:200]}
         continue
