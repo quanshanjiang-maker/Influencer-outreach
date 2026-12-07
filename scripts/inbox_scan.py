@@ -29,7 +29,7 @@ def strip_quote(t: str) -> str:
         if s.startswith(">") or (s.startswith("On ") and s.endswith("wrote:")):
             break
         out.append(line)
-    return "\n".join(out).strip()[:2500]
+    return "\n".join(out).strip()[:4000]
 
 
 def box(pre: str) -> GmailMailbox:
@@ -53,7 +53,7 @@ def scan(b: GmailMailbox, label: str) -> list:
     me = b.address.lower()
     ids, token = [], None
     while True:
-        p = {"q": "after:2026/12/04", "includeSpamTrash": "true", "maxResults": 500}
+        p = {"q": "after:2026/11/30", "includeSpamTrash": "true", "maxResults": 500}
         if token:
             p["pageToken"] = token
         j = get(b, f"{API}/messages", p)
