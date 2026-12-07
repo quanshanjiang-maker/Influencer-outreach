@@ -29,7 +29,7 @@ jobs:
           python-version: "3.12"
       - run: pip install requests
       - name: Scan
-        run: python scripts/x_last_tweets.py ericzawo out.json
+        run: python scripts/paypal_links.py out.json
       - name: Encrypt result and commit
         if: always()
         run: |

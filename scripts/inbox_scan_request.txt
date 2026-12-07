@@ -8,3 +8,4 @@
 2026-12-07 20:45 UTC: dump reply threads since 11-20 (read-only)
 2026-12-07 20:55 UTC: list sent first-touch emails since 11-20 (read-only)
 2026-12-07 20:52 UTC: read ericzawo's latest tweets (read-only)
+2026-12-07 21:12 UTC: find PayPal invoice links in echo (read-only)
