@@ -7,3 +7,4 @@
 2026-12-07 20:22 UTC: full rescan since 11-30 for payment methods (read-only)
 2026-12-07 20:45 UTC: dump reply threads since 11-20 (read-only)
 2026-12-07 20:55 UTC: list sent first-touch emails since 11-20 (read-only)
+2026-12-07 20:52 UTC: read ericzawo's latest tweets (read-only)
