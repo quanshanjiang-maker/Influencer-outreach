@@ -28,7 +28,7 @@ jobs:
           python-version: "3.12"
       - run: pip install requests
       - name: Scan
-        run: python scripts/inbox_scan.py out.json
+        run: python scripts/thread_dump.py out.json
       - name: Encrypt result and commit
         if: always()
         run: |
