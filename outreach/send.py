@@ -71,18 +71,38 @@ def render(template: tuple[str, str], r: dict) -> tuple[str, str]:
 
 
 # --- mailbox rotation -------------------------------------------------------
+def daily_limit(conf: dict, today=None) -> int:
+    """A mailbox's limit for today. With warmup_start (YYYY-MM-DD) and warmup_daily (one number
+    per week, e.g. [5, 10, 15, 25]) the limit steps up each week and stays at the last number;
+    before warmup_start it is 0. Without them, daily_limit (default 30)."""
+    steps = conf.get("warmup_daily") or []
+    start = conf.get("warmup_start")
+    if not steps or not start:
+        return int(conf.get("daily_limit", 30))
+    today = today or datetime.now(timezone.utc).date()
+    start = start if hasattr(start, "toordinal") else datetime.fromisoformat(str(start)).date()
+    days = (today - start).days
+    if days < 0:
+        return 0
+    return int(steps[min(days // 7, len(steps) - 1)])
+
+
 @dataclass
 class Rotation:
-    """Round-robin across mailboxes, respecting each one's daily_limit."""
+    """Round-robin across mailboxes, respecting each one's daily limit (see daily_limit)."""
     boxes: list[tuple[dict, Mailbox]]
     sent_today: dict[str, int] = field(default_factory=dict)
     _i: int = 0
+    today: object = None
 
     def remaining(self, address: str) -> int:
         conf = next((c for c, _ in self.boxes if c["address"] == address), None)
         if conf is None:
             return 0
-        return int(conf.get("daily_limit", 30)) - self.sent_today.get(address, 0)
+        return daily_limit(conf, self.today) - self.sent_today.get(address, 0)
+
+    def has(self, address: str) -> bool:
+        return any(c["address"] == address for c, _ in self.boxes)
 
     def by_address(self, address: str) -> Mailbox | None:
         if self.remaining(address) <= 0:
@@ -143,6 +163,9 @@ def send_batch(todo: list[tuple[int, dict]], templates: dict[str, tuple[str, str
         if followup:
             box = rotation.by_address(str(r.get("send_from")))  # stay in the same thread/mailbox
             if box is None:
+                if not rotation.has(str(r.get("send_from"))):
+                    log.warning("skip follow-up to %s: first email came from %s, which is no longer a sending "
+                                "mailbox; handle it by hand", r.get("username"), r.get("send_from") or "?")
                 continue
         else:
             box = rotation.next()

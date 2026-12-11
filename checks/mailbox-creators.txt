@@ -1,7 +1,0 @@
-mailbox check (CREATORS)
-secrets present: client_id=yes, client_secret=yes, refresh_token=yes
-token refresh: ok; scopes: https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send
-profile: 200 creators@frevana.app
-send-as: creators@frevana.app default=True status=n/a name=''
-send-as: partnerships@frevana.app default=False status=accepted name='Echo Jiang'
-inbox messages total: 2

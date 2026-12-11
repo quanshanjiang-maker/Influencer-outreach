@@ -1,8 +1,5 @@
 name: Mailbox check (read-only)
 on:
-  push:
-    branches: [claude/project-thread-xlkpxj]
-    paths: [scripts/mailbox_check.py, .github/workflows/mailbox-check.yml]
   workflow_dispatch:
 permissions:
   contents: write
