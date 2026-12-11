@@ -1,0 +1,4 @@
+sent creators@frevana.app -> test-fa444nyuk@srv1.mail-tester.com: ok thread=1a2672957ec7b42b
+sent partnerships@frevana.app -> test-1y3b8sy88@srv1.mail-tester.com: ok thread=1a2672959fcf9441
+sent creators@frevana.app -> creators@frevana.app: ok thread=1a267295a05dfe72
+sent partnerships@frevana.app -> creators@frevana.app: ok thread=1a267295c4bf43a2
