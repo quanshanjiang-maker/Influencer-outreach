@@ -1,0 +1,42 @@
+name: Email hunt (read-only, one-off)
+
+on:
+  push:
+    branches: [claude/project-thread-m58963]
+    paths: [scripts/email_hunt_request.json]
+
+permissions:
+  contents: write
+
+jobs:
+  hunt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      EASYKOL_API_KEY: ${{ secrets.EASYKOL_API_KEY }}
+      EASYKOL_API_EMAIL: ${{ secrets.EASYKOL_API_EMAIL }}
+      HUNTER_API_KEY: ${{ secrets.HUNTER_API_KEY }}
+      HUNTER_MAX: "30"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Hunt
+        run: python scripts/email_hunt.py scripts/email_hunt_request.json out.json
+      - name: Encrypt result and commit
+        if: always()
+        run: |
+          test -f out.json || echo '{}' > out.json
+          openssl rand -hex 32 > k.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in out.json -out data/email_hunt/result.enc -pass file:k.txt
+          openssl pkeyutl -encrypt -pubin -inkey data/email_hunt/pub.pem -in k.txt -out data/email_hunt/result_key.enc
+          rm -f k.txt out.json
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data/email_hunt/result.enc data/email_hunt/result_key.enc
+          git commit -m "Email hunt result (encrypted) [skip ci]"
+          git pull --rebase origin ${{ github.ref_name }}
+          git push
