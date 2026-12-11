@@ -1,0 +1,28 @@
+name: Mailbox check (read-only)
+on:
+  push:
+    branches: [claude/project-thread-xlkpxj]
+    paths: [scripts/mailbox_check.py, .github/workflows/mailbox-check.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      CREATORS_GOOGLE_CLIENT_ID: ${{ secrets.CREATORS_GOOGLE_CLIENT_ID }}
+      CREATORS_GOOGLE_CLIENT_SECRET: ${{ secrets.CREATORS_GOOGLE_CLIENT_SECRET }}
+      CREATORS_GOOGLE_REFRESH_TOKEN: ${{ secrets.CREATORS_GOOGLE_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install requests
+      - run: python scripts/mailbox_check.py CREATORS
+      - name: Save result to the branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git add checks/
+          git commit -m "Mailbox check result [skip ci]" || exit 0
+          git push
