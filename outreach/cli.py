@@ -409,6 +409,12 @@ def cmd_slack(cfg, args) -> int:
     return 0
 
 
+def cmd_perf_snapshot(cfg, args) -> int:
+    from .performance import run
+    run(dry_run=args.dry_run)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="outreach")
     p.add_argument("--config", default="config.yaml")
@@ -446,6 +452,8 @@ def main(argv: list[str] | None = None) -> int:
     ar.add_argument("--platform", required=True)
     ar.add_argument("--dry-run", action="store_true")
     sub.add_parser("test-email", help="send one test email from each mailbox to itself")
+    pf = sub.add_parser("perf-snapshot", help="refresh X post metrics in the Notion performance table")
+    pf.add_argument("--dry-run", action="store_true")
     sl = sub.add_parser("slack", help="Slack bot: post the shortlist and answer thread replies")
     sl.add_argument("action", choices=["digest", "poll", "listen"])
     sl.add_argument("--dry-run", action="store_true", help="digest: print instead of posting")
@@ -459,7 +467,7 @@ def main(argv: list[str] | None = None) -> int:
     cfg = load_config(args.config)
     return {"setup-sheet": cmd_setup_sheet, "search": cmd_search, "score": cmd_score, "emails": cmd_emails,
             "approve": cmd_approve, "send": cmd_send, "replies": cmd_replies,
-            "slack": cmd_slack, "test-email": cmd_test_email,
+            "slack": cmd_slack, "test-email": cmd_test_email, "perf-snapshot": cmd_perf_snapshot,
             "criteria-import": cmd_criteria_import, "archive-candidates": cmd_archive, "gmail-auth": cmd_gmail_auth, "google-auth": cmd_gmail_auth}[args.cmd](cfg, args)
 
 
