@@ -1,0 +1,32 @@
+name: B2 send, step 1 (one-off key)
+
+# One-time keypair. The private key stays in this branch's Actions cache; the public key is
+# committed so the email payload can be encrypted before it is pushed.
+on:
+  push:
+    branches: [claude/project-thread-guk3pq]
+    paths: [scripts/b2_send_key_request.txt]
+
+permissions:
+  contents: write
+
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p .b2-key data/b2send
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out .b2-key/priv.pem
+          openssl pkey -in .b2-key/priv.pem -pubout -out data/b2send/send_pub.pem
+      - uses: actions/cache/save@v4
+        with:
+          path: .b2-key
+          key: b2-send-key-v1
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data/b2send/send_pub.pem
+          git commit -m "B2 send public key [skip ci]"
+          git pull --rebase origin ${{ github.ref_name }}
+          git push
