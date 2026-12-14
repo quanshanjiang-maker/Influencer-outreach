@@ -59,14 +59,29 @@ sheet_tabs:
 # Secrets are NOT written here: each *_env names an environment variable / GitHub Secret.
 # 发信邮箱（轮流发送 round-robin）。密钥不写在这里，*_env 填环境变量名。
 mailboxes:
-  - name: personal
+  # creators@frevana.app and its alias partnerships@frevana.app: one Google Workspace account,
+  # one OAuth token. Warm-up: the daily limit per address steps up each week from warmup_start
+  # (5 -> 10 -> 15 -> 25 per address, i.e. 10 -> 20 -> 30 -> 50 a day for both).
+  # 两个地址共用一个账号和令牌；预热期每周自动提高每日上限。
+  - name: creators
     type: gmail                     # Gmail API (personal Gmail or Google Workspace)
-    address_env: GMAIL_ADDRESS      # read from a secret so the address isn't in this public file
-    from_name_env: SENDER_NAME      # 发件人地址和名字从 Secrets 读取（也可以直接写 address: / from_name:）
-    daily_limit: 15                 # warm-up: 10-20/day for 2 weeks, then raise to 30-50 新邮箱先少发（预热 warm-up）
-    client_id_env: GOOGLE_CLIENT_ID
-    client_secret_env: GOOGLE_CLIENT_SECRET
-    refresh_token_env: GOOGLE_REFRESH_TOKEN
+    address_env: CREATORS_GMAIL_ADDRESS
+    from_name: Echo from Frevana
+    warmup_start: 2026-12-11
+    warmup_daily: [5, 10, 15, 25]
+    client_id_env: CREATORS_GOOGLE_CLIENT_ID
+    client_secret_env: CREATORS_GOOGLE_CLIENT_SECRET
+    refresh_token_env: CREATORS_GOOGLE_REFRESH_TOKEN
+  - name: partnerships              # alias of creators@ (Gmail "Send mail as"), same token
+    type: gmail
+    address: partnerships@frevana.app
+    from_name: Echo from Frevana
+    warmup_start: 2026-12-11
+    warmup_daily: [5, 10, 15, 25]
+    client_id_env: CREATORS_GOOGLE_CLIENT_ID
+    client_secret_env: CREATORS_GOOGLE_CLIENT_SECRET
+    refresh_token_env: CREATORS_GOOGLE_REFRESH_TOKEN
+  # Without warmup_*, a mailbox uses a fixed daily_limit (default 30), e.g. daily_limit: 40.
   # Company mailbox on any provider (Microsoft 365, Tencent Exmail, Zoho ...): SMTP + IMAP.
   # 企业邮箱，任何服务商都可以用 SMTP + IMAP 连接。
   # - name: company

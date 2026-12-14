@@ -100,3 +100,29 @@ def test_bounce_detection_and_headers():
     msg = box.build("x@y.com", "s", "b", in_reply_to="<a@b>")
     assert msg["In-Reply-To"] == "<a@b>" and "unsubscribe" in msg["List-Unsubscribe"]
     assert isinstance(Reply("a", "d", "t"), Reply)
+
+
+def test_warmup_limit_steps_up_weekly():
+    from datetime import date
+    conf = {"address": "a@x", "warmup_start": "2026-12-11", "warmup_daily": [5, 10, 15, 25]}
+    assert send.daily_limit(conf, date(2026, 12, 10)) == 0
+    assert send.daily_limit(conf, date(2026, 12, 11)) == 5
+    assert send.daily_limit(conf, date(2026, 12, 17)) == 5
+    assert send.daily_limit(conf, date(2026, 12, 18)) == 10
+    assert send.daily_limit(conf, date(2026, 12, 25)) == 15
+    assert send.daily_limit(conf, date(2027, 3, 1)) == 25
+    assert send.daily_limit({"address": "b@x", "daily_limit": 40}) == 40
+
+
+def test_rotation_uses_warmup_limit_and_skips_retired_followups():
+    from datetime import date
+    a, b = FakeBox("a@x"), FakeBox("b@x")
+    conf = {"warmup_start": "2026-12-11", "warmup_daily": [1, 10]}
+    rot = send.Rotation([({"address": "a@x", **conf}, a), ({"address": "b@x", **conf}, b)],
+                        today=date(2026, 12, 11))
+    todo = [(i, {"username": f"u{i}", "status": "approved", "email": f"u{i}@y.com"}) for i in range(2, 6)]
+    todo.append((9, {"username": "old", "status": "followup_approved", "email": "o@y.com",
+                     "send_from": "retired@x", "thread_id": "t1"}))
+    out = send.send_batch(todo, {"default": ("Hi", "Body"), "followup": ("Re", "Again")}, rot, set(), 50)
+    assert [r.changes["send_from"] for r in out] == ["a@x", "b@x"]
+    assert len(a.sent) == 1 and len(b.sent) == 1
