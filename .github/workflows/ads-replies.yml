@@ -1,0 +1,57 @@
+name: Ads replies check (one-off, read-only)
+
+on:
+  push:
+    branches: [claude/project-thread-m58963]
+    paths: [data/ads/replies_req.enc]
+
+permissions:
+  contents: write
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      ECHO_GMAIL_ADDRESS: ${{ secrets.ECHO_GMAIL_ADDRESS }}
+      ECHO_GOOGLE_REFRESH_TOKEN: ${{ secrets.ECHO_GOOGLE_REFRESH_TOKEN }}
+      ECHO_GOOGLE_CLIENT_ID: ${{ secrets.ECHO_GOOGLE_CLIENT_ID }}
+      ECHO_GOOGLE_CLIENT_SECRET: ${{ secrets.ECHO_GOOGLE_CLIENT_SECRET }}
+      CREATORS_GMAIL_ADDRESS: ${{ secrets.CREATORS_GMAIL_ADDRESS }}
+      CREATORS_GOOGLE_CLIENT_ID: ${{ secrets.CREATORS_GOOGLE_CLIENT_ID }}
+      CREATORS_GOOGLE_CLIENT_SECRET: ${{ secrets.CREATORS_GOOGLE_CLIENT_SECRET }}
+      CREATORS_GOOGLE_REFRESH_TOKEN: ${{ secrets.CREATORS_GOOGLE_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - uses: actions/cache/restore@v4
+        with:
+          path: .ads-key
+          key: ads-send-key-v1
+          fail-on-cache-miss: true
+      - name: Decrypt payload
+        run: |
+          openssl pkeyutl -decrypt -inkey .ads-key/priv.pem -in data/ads/replies_req_key.enc -out k.txt
+          openssl enc -d -aes-256-cbc -pbkdf2 -in data/ads/replies_req.enc -out payload.json -pass file:k.txt
+          rm -f k.txt
+      - name: Read replies
+        run: python scripts/ads_replies.py payload.json sent.json
+      - name: Encrypt result and commit
+        if: always()
+        run: |
+          test -f sent.json || echo '[]' > sent.json
+          openssl rand -hex 32 > k.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in sent.json -out data/ads/replies.enc -pass file:k.txt
+          openssl pkeyutl -encrypt -pubin -inkey data/ads/result_pub.pem -in k.txt -out data/ads/replies_key.enc
+          rm -f k.txt sent.json payload.json
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data/ads/replies.enc data/ads/replies_key.enc
+          git commit -m "Ads replies (encrypted) [skip ci]"
+          git pull --rebase origin ${{ github.ref_name }}
+          git push
