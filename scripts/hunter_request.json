@@ -1,0 +1,275 @@
+{
+"max_calls": 50,
+"rows": [
+{
+"handle": "seanfrank",
+"name": "Sean Frank",
+"domain": "ridge.com",
+"mode": "finder"
+},
+{
+"handle": "moizali",
+"name": "Moiz Ali",
+"domain": "nativecos.com",
+"mode": "finder"
+},
+{
+"handle": "zackpaid",
+"name": "Zack Bordeaux",
+"domain": "zackpaid.com",
+"mode": "finder"
+},
+{
+"handle": "herrmanndigital",
+"name": "David Herrmann",
+"domain": "herrmanndigital.com",
+"mode": "finder"
+},
+{
+"handle": "shauneng",
+"name": "Shaun Eng",
+"domain": "shauneng.com",
+"mode": "finder"
+},
+{
+"handle": "heyitsalexp",
+"name": "Alex",
+"domain": "nobestpractices.co",
+"mode": "domain"
+},
+{
+"handle": "matthucius",
+"name": "Matt Kelly",
+"domain": "midnight.co",
+"mode": "finder"
+},
+{
+"handle": "stefangeorgi",
+"name": "Stefan Georgi",
+"domain": "stefanbrain.com",
+"mode": "finder"
+},
+{
+"handle": "sufianszn",
+"name": "Sufian Asghar",
+"domain": "adtok.co",
+"mode": "finder"
+},
+{
+"handle": "adamtaylorl",
+"name": "Adam Taylor",
+"domain": "mediaengineered.com",
+"mode": "finder"
+},
+{
+"handle": "ecom_amin",
+"name": "Amin",
+"domain": "ad-imperium.com",
+"mode": "domain"
+},
+{
+"handle": "mannybarbas_",
+"name": "Manny Barbas",
+"domain": "alyaskin.com",
+"mode": "finder"
+},
+{
+"handle": "alexpagepilot",
+"name": "Alex Minecan",
+"domain": "pagepilot.ai",
+"mode": "finder"
+},
+{
+"handle": "thedanielokon",
+"name": "Daniel Okon",
+"domain": "weareactiv.com",
+"mode": "finder"
+},
+{
+"handle": "dtcpages",
+"name": "Harry Molyneux",
+"domain": "dtcpages.com",
+"mode": "finder"
+},
+{
+"handle": "spect3ral",
+"name": "Ahad Shams",
+"domain": "heyoz.com",
+"mode": "finder"
+},
+{
+"handle": "itsjamiehudson",
+"name": "James Hudson",
+"domain": "rocketecom.io",
+"mode": "finder"
+},
+{
+"handle": "cjslattery",
+"name": "Collin Slattery",
+"domain": "taikundigital.com",
+"mode": "finder"
+},
+{
+"handle": "ecom_cork",
+"name": "Ben Corkery",
+"domain": "ecomcork.com",
+"mode": "finder"
+},
+{
+"handle": "jasonugc",
+"name": "Jason",
+"domain": "darkugc.com",
+"mode": "domain"
+},
+{
+"handle": "ecomrickys",
+"name": "Ricky",
+"domain": "rare-brands.com",
+"mode": "domain"
+},
+{
+"handle": "javizavalaa",
+"name": "Javi Zavala",
+"domain": "histrips.com",
+"mode": "finder"
+},
+{
+"handle": "chereneaubert",
+"name": "Cherene Aubert",
+"domain": "growthcapital.co",
+"mode": "finder"
+},
+{
+"handle": "evanseech",
+"name": "Evan Seech",
+"domain": "sellmoreonline.io",
+"mode": "finder"
+},
+{
+"handle": "jameseey",
+"name": "James",
+"domain": "jamesharryecom.com",
+"mode": "domain"
+},
+{
+"handle": "andreilunev",
+"name": "Andrei Lunev",
+"domain": "tegra.co",
+"mode": "finder"
+},
+{
+"handle": "armon_sho",
+"name": "Armon Shokravi",
+"domain": "aftersell.com",
+"mode": "finder"
+},
+{
+"handle": "glennnieuwenh",
+"name": "Glenn Nieuwenhuis",
+"domain": "visionaryecom.com",
+"mode": "finder"
+},
+{
+"handle": "matthewgattozzi",
+"name": "Matthew Gattozzi",
+"domain": "goodostudios.com",
+"mode": "finder"
+},
+{
+"handle": "lachezarvoynov",
+"name": "Lachezar Voynov",
+"domain": "ljv-media.com",
+"mode": "finder"
+},
+{
+"handle": "charaf_ecomwize",
+"name": "Charaf",
+"domain": "ecomwize.io",
+"mode": "domain"
+},
+{
+"handle": "qwertyu_alex",
+"name": "Alex",
+"domain": "starpop.ai",
+"mode": "domain"
+},
+{
+"handle": "jamilrashidd",
+"name": "Jamil Rashid",
+"domain": "10xads.io",
+"mode": "finder"
+},
+{
+"handle": "jlarkin353",
+"name": "John Larkin",
+"domain": "theblackstuff.com",
+"mode": "finder"
+},
+{
+"handle": "akpanthankgod_",
+"name": "Thankgod Akpan",
+"domain": "akm-media.com",
+"mode": "finder"
+},
+{
+"handle": "colindougherty",
+"name": "Colin Dougherty",
+"domain": "ecommcowboy.com",
+"mode": "finder"
+},
+{
+"handle": "zakburgers",
+"name": "Zak",
+"domain": "mailwizards.io",
+"mode": "domain"
+},
+{
+"handle": "matthewvolkwyn",
+"name": "Matthew Volkwyn",
+"domain": "copydojo.com",
+"mode": "finder"
+},
+{
+"handle": "bryanbumgardner",
+"name": "Bryan Bumgardner",
+"domain": "northbeam.io",
+"mode": "finder"
+},
+{
+"handle": "kaixrogers",
+"name": "Kai Rogers",
+"domain": "avasales.ai",
+"mode": "finder"
+},
+{
+"handle": "growthzacks",
+"name": "Zack Miller",
+"domain": "growthzacks.com",
+"mode": "finder"
+},
+{
+"handle": "nathananth0ny",
+"name": "Nathaniel Anthony",
+"domain": "musclenation.org",
+"mode": "finder"
+},
+{
+"handle": "nagyzsomb0r",
+"name": "Zsombor Nagy",
+"domain": "norm-agency.com",
+"mode": "finder"
+},
+{
+"handle": "chrislukehall",
+"name": "Chris Hall",
+"domain": "ecommcowboy.com",
+"mode": "finder"
+},
+{
+"handle": "paul_popov",
+"name": "Paul Popov",
+"domain": "hooktrack.app",
+"mode": "finder"
+}
+]
+}
