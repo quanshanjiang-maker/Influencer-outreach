@@ -106,6 +106,28 @@ def main(req_path, out_path):
             if not d.get("has_next_page") or not d.get("next_cursor"):
                 break
             cursor = d["next_cursor"]
+    # Seed mode: accounts followed by several known-good creators.
+    for seed in req.get("seeds", []):
+        cursor = ""
+        for _ in range(int(req.get("seed_pages", 2))):
+            p = {"userName": seed, "pageSize": 200}
+            if cursor:
+                p["cursor"] = cursor
+            d = get("/twitter/user/followings", p)
+            for x in d.get("followings") or d.get("users") or []:
+                u = x.get("userName") or x.get("screen_name")
+                if not u:
+                    continue
+                authors.setdefault(u, {
+                    "userName": u, "name": x.get("name"),
+                    "followers": x.get("followers") or x.get("followers_count") or 0,
+                    "description": x.get("description") or "", "location": x.get("location") or "",
+                    "canDm": x.get("canDm"), "profile_bio": x.get("profile_bio") or {},
+                })
+                hits.setdefault(u, set()).add("seed:" + seed)
+            if not d.get("has_next_page") or not d.get("next_cursor"):
+                break
+            cursor = d["next_cursor"]
     print("authors", len(authors), "calls", CALLS["n"])
 
     cands = []
@@ -116,7 +138,10 @@ def main(req_path, out_path):
         bio = a.get("description") or ""
         if fol < 1000 or BAD.search(bio):
             continue
-        if not KW.search(bio) and len(hits[u]) < 2:
+        need = int(req.get("min_hits_without_kw", 2))
+        if not KW.search(bio) and len(hits[u]) < need:
+            continue
+        if req.get("seeds") and sum(1 for h in hits[u] if h.startswith("seed:")) < int(req.get("min_seed_hits", 1)) and len(hits[u]) < 2:
             continue
         cands.append((len(hits[u]), fol, u))
     cands.sort(reverse=True)
