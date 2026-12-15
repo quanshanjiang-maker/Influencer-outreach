@@ -32,7 +32,14 @@ def main(since: str, dst: str) -> None:
             for i in ids:
                 m = requests.get(f"{API}/messages/{i}", headers=box._auth(), timeout=30,
                                  params={"format": "full"}).json()
-                out["messages"].append({"mailbox": name, **msg_info(m)})
+                files = []
+                stack = [m.get("payload", {})]
+                while stack:
+                    part = stack.pop()
+                    if part.get("filename"):
+                        files.append(part["filename"])
+                    stack += part.get("parts", []) or []
+                out["messages"].append({"mailbox": name, **msg_info(m), "attachments": files})
         except Exception as e:
             out["errors"].append({"mailbox": name, "error": str(e)[:300]})
     json.dump(out, open(dst, "w"), indent=1)
