@@ -84,11 +84,11 @@ def main(req_path, out_path):
     now = datetime.now(timezone.utc)
 
     authors, hits = {}, {}
-    for q in req["queries"]:
+    for q, qt in [(q, qt) for q in req["queries"] for qt in req.get("qtypes", ["Top"])]:
         query = f'"{q}" lang:en -filter:replies min_faves:5' + (f" since:{since}" if since else "")
         cursor = ""
         for _ in range(pages):
-            p = {"query": query, "queryType": "Top"}
+            p = {"query": query, "queryType": qt}
             if cursor:
                 p["cursor"] = cursor
             d = get("/twitter/tweet/advanced_search", p)
