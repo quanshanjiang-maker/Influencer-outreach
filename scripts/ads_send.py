@@ -34,7 +34,7 @@ def main(src: str, dst: str) -> None:
     for i, r in enumerate(rows):
         try:
             box = boxes.setdefault(r["mailbox"], make_box(r["mailbox"]))
-            m = box.send(r["to"], r["subject"], r["body"])
+            m = box.send(r["to"], r["subject"], r["body"], thread_id=r.get("thread_id", ""))
             out.append({"handle": r["handle"], "to": r["to"], "from": box.address, "ok": True,
                         "thread_id": m.thread_id, "message_id": m.message_id,
                         "sent_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
