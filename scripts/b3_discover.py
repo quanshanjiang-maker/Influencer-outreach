@@ -23,6 +23,7 @@ BASE = "https://api.twitterapi.io"
 S = requests.Session()
 S.headers["X-API-Key"] = os.environ.get("TWITTERAPI_IO_KEY", "")
 CALLS = {"n": 0}
+ERRS = []
 
 KW = re.compile(r"\b(ads?|media ?buy|paid (social|media|ads)|meta|facebook|tiktok|google ads|ppc|roas|performance|growth|marketing|marketer|dtc|d2c|ecom|e-com|shopify|brand|creative|ugc|copywrit|cro|funnel|acquisition|cmo|affiliate|ad spend|scal|dropship|founder)", re.I)
 BAD = re.compile(r"(agency|we help|book a call|whatsapp|telegram|crypto|web3|nft|memecoin|forex|trading signals|\$[A-Z]{2,}\b|official account|we are|our team)", re.I)
@@ -40,6 +41,9 @@ def get(path, params):
             time.sleep(2 ** attempt)
             continue
         if r.status_code >= 400:
+            ERRS.append([path, r.status_code, r.text[:200]])
+            if len(ERRS) <= 3:
+                print("error", path, r.status_code, r.text[:200])
             return {}
         return r.json()
     return {}
@@ -123,6 +127,8 @@ def main(req_path, out_path):
     for _, _, u in cands:
         a = authors[u]
         d = get("/twitter/user/last_tweets", {"userName": u, "includeReplies": "false"})
+        if not tweets_of(d) and len(ERRS) > 20 and not results:
+            break
         ts = [t for t in tweets_of(d) if is_own_normal(t, u)]
         ts.sort(key=lambda t: parse_dt(t.get("createdAt") or "") or now, reverse=True)
         t10 = ts[:10]
@@ -157,7 +163,7 @@ def main(req_path, out_path):
             row["replies"] = reps
         results.append(row)
 
-    out = {"calls": CALLS["n"], "authors": len(authors), "candidates": len(cands), "measured": len(results),
+    out = {"errors": ERRS[:20], "n_errors": len(ERRS), "calls": CALLS["n"], "authors": len(authors), "candidates": len(cands), "measured": len(results),
            "passed": [r for r in results if r["pass_num"]], "failed": [{k: r[k] for k in ("h", "med5", "avg10", "er", "days", "fol")} for r in results if not r["pass_num"]]}
     json.dump(out, open(out_path, "w"))
     print("measured", len(results), "passed", len(out["passed"]), "calls", CALLS["n"])
