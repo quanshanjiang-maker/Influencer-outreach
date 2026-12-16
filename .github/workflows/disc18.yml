@@ -1,9 +1,9 @@
-name: ChatGPT Ads 12-16 wave 5 discovery (read-only, one-off)
+name: ChatGPT Ads 12-16 wave 6 women creators discovery (read-only, one-off)
 
 on:
   push:
-    branches: [claude/project-thread-shbvu0]
-    paths: [scripts/disc17_request.json]
+    branches: [claude/project-thread-0ia4nr]
+    paths: [scripts/disc18_request.json]
 
 permissions:
   contents: write
@@ -33,18 +33,18 @@ jobs:
           python-version: "3.12"
       - run: pip install requests anthropic gspread google-auth
       - name: Discover
-        run: python scripts/disc17.py scripts/disc17_request.json out.json
+        run: python scripts/disc18.py scripts/disc18_request.json out.json
       - name: Encrypt result and commit
         if: always()
         run: |
           S=${{ matrix.shard }}
           test -f out.json || echo '{}' > out.json
           openssl rand -hex 32 > k.txt
-          openssl enc -aes-256-cbc -pbkdf2 -salt -in out.json -out data/disc17/result-$S.enc -pass file:k.txt
-          openssl pkeyutl -encrypt -pubin -inkey data/disc17/pub.pem -in k.txt -out data/disc17/key-$S.enc
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in out.json -out data/disc18/result-$S.enc -pass file:k.txt
+          openssl pkeyutl -encrypt -pubin -inkey data/disc18/pub.pem -in k.txt -out data/disc18/key-$S.enc
           rm -f k.txt out.json
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add data/disc17/result-$S.enc data/disc17/key-$S.enc
-          git commit -m "wave5 shard $S result (encrypted) [skip ci]"
+          git add data/disc18/result-$S.enc data/disc18/key-$S.enc
+          git commit -m "wave6 shard $S result (encrypted) [skip ci]"
           for i in 1 2 3 4 5 6; do git pull --rebase origin ${{ github.ref_name }} && git push && break; sleep $((RANDOM % 10 + 3)); done
