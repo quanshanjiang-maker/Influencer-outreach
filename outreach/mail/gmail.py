@@ -49,11 +49,14 @@ class GmailMailbox(Mailbox):
     def _headers(m: dict) -> dict:
         return {h["name"].lower(): h["value"] for h in m.get("payload", {}).get("headers", [])}
 
-    def send(self, to: str, subject: str, body: str, thread_id: str = "", in_reply_to: str = "") -> SentMessage:
+    def send(self, to: str, subject: str, body: str, thread_id: str = "", in_reply_to: str = "",
+             bcc: str = "") -> SentMessage:
         if thread_id and not in_reply_to:
             first = self._thread(thread_id).get("messages", [{}])[0]
             in_reply_to = self._headers(first).get("message-id", "")
         msg = self.build(to, subject, body, in_reply_to=in_reply_to)
+        if bcc:  # Gmail delivers the copy and strips Bcc from what the recipient sees
+            msg["Bcc"] = bcc
         payload = {"raw": base64.urlsafe_b64encode(msg.as_bytes()).decode()}
         if thread_id:
             payload["threadId"] = thread_id
