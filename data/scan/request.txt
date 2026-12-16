@@ -1,2 +1,2 @@
 2026/12/14
-# rescan 2026-12-16 20:03 UTC
+# rescan incl. default mailbox 2026-12-16 20:42 UTC

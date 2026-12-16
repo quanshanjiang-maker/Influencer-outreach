@@ -1,24 +1,33 @@
 """One-off, read-only: list every incoming message since a date in the outreach mailboxes (inbox + spam).
 
 Usage: python scripts/inbox_scan.py 2026/12/14 out.json
-Covers echo@ and the creators@ account (partnerships@ is an alias there). Sends nothing.
+Covers echo@, the creators@ account (partnerships@ is an alias there) and the default GMAIL_ADDRESS mailbox. Sends nothing.
 """
 import json
+import os
 import sys
 
 import requests
 
 sys.path.insert(0, __import__("os").path.join(__import__("os").path.dirname(__file__), ".."))
-from outreach.mail.gmail import API  # noqa: E402
+from outreach.mail.gmail import API, GmailMailbox  # noqa: E402
 from scripts.ads_replies import msg_info  # noqa: E402
 from scripts.ads_send import make_box  # noqa: E402
 
 
+def default_box() -> GmailMailbox:
+    """The repo's original mailbox (GMAIL_ADDRESS, e.g. h2oh@)."""
+    e = os.environ
+    return GmailMailbox(e["GMAIL_ADDRESS"].strip(), "Echo", e["GOOGLE_CLIENT_ID"], e["GOOGLE_CLIENT_SECRET"],
+                        e["GOOGLE_REFRESH_TOKEN"])
+
+
 def main(since: str, dst: str) -> None:
     out = {"messages": [], "errors": []}
-    for name in ("echo", "creators"):
+    for name in ("echo", "creators", "default"):
         try:
-            box = make_box(name)
+            box = default_box() if name == "default" else make_box(name)
+            out.setdefault("addresses", {})[name] = box.address
             token, ids = None, []
             while True:
                 params = {"q": f"after:{since} -in:sent -in:chats", "includeSpamTrash": "true", "maxResults": 500}
