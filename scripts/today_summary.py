@@ -42,6 +42,10 @@ def main() -> int:
         with open(out, "a") as f:
             f.write(text)
     print(f"{len(rows)} candidate rows dated today -> today_candidates.csv")
+    top = [r for r in rows if _num(r.get("score")) >= 7]
+    print(f"\nScore >= 7 ({len(top)}):")
+    for r in top:
+        print("  " + " | ".join(str(r.get(c, "")) for c in COLS))
     return 0
 
 
