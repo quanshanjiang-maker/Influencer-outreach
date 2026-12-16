@@ -2,10 +2,11 @@ name: Daily creator pipeline
 
 on:
   workflow_dispatch: {}
-  # Runs 13:00 UTC daily (schedule only fires from the default branch).
-  # 每天 UTC 13:00 运行（schedule 只在默认分支生效）。
-  schedule:
-    - cron: "0 13 * * *"
+  # Paused 2026-12-16 at the owner's request; manual runs still work.
+  # Uncomment to run 13:00 UTC daily (schedule only fires from the default branch).
+  # 已按要求暂停每日自动运行，手动触发仍可用。取消注释即可恢复每天 UTC 13:00 运行。
+  # schedule:
+  #   - cron: "0 13 * * *"
 
 permissions:
   contents: read
