@@ -2,10 +2,10 @@ name: Daily creator pipeline
 
 on:
   workflow_dispatch: {}
-  # Uncomment after your secrets are set. Runs 13:00 UTC daily.
-  # 配好 Secrets 后取消注释。每天 UTC 13:00 运行。
-  # schedule:
-  #   - cron: "0 13 * * *"
+  # Runs 13:00 UTC daily (schedule only fires from the default branch).
+  # 每天 UTC 13:00 运行（schedule 只在默认分支生效）。
+  schedule:
+    - cron: "0 13 * * *"
 
 jobs:
   search:
@@ -33,7 +33,7 @@ jobs:
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           SHEET_ID: ${{ secrets.SHEET_ID }}
-        run: python -m outreach search -v
+        run: python -m outreach -v search
       - name: Score
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -43,7 +43,7 @@ jobs:
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           SHEET_ID: ${{ secrets.SHEET_ID }}
-        run: python -m outreach score -v
+        run: python -m outreach -v score
       - name: Find emails
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
@@ -53,7 +53,7 @@ jobs:
           SHEET_ID: ${{ secrets.SHEET_ID }}
           HUNTER_API_KEY: ${{ secrets.HUNTER_API_KEY }}
           MILLIONVERIFIER_API_KEY: ${{ secrets.MILLIONVERIFIER_API_KEY }}
-        run: python -m outreach emails -v
+        run: python -m outreach -v emails
       - name: Post shortlist to Slack
         env:
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
