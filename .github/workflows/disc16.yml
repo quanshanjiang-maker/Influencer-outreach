@@ -1,8 +1,8 @@
-name: ChatGPT Ads 12-16 discovery (Sheet-first, read-only, one-off)
+name: ChatGPT Ads 12-16 wave 5 discovery (read-only, one-off)
 
 on:
   push:
-    branches: [claude/project-thread-rvw6gc]
+    branches: [claude/project-thread-am3s65]
     paths: [scripts/disc16_request.json]
 
 permissions:
@@ -20,6 +20,7 @@ jobs:
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
       GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
       SHEET_ID: ${{ secrets.SHEET_ID }}
+      HUNTER_API_KEY: ${{ secrets.HUNTER_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
