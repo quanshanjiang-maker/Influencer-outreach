@@ -1,0 +1,36 @@
+name: Famous graph lookup (read-only, one-off)
+
+on:
+  push:
+    branches: [claude/project-thread-pp8xm6]
+    paths: [scripts/famous_graph_request.json]
+
+permissions:
+  contents: write
+
+jobs:
+  lookup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TWITTERAPI_IO_KEY: ${{ secrets.TWITTERAPI_IO_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python scripts/famous_graph.py scripts/famous_graph_request.json out.json
+      - name: Encrypt and commit
+        if: always()
+        run: |
+          test -f out.json || echo '[]' > out.json
+          openssl rand -hex 32 > k.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in out.json -out data/famous/graph.enc -pass file:k.txt
+          openssl pkeyutl -encrypt -pubin -inkey data/famous/pub.pem -in k.txt -out data/famous/graph_key.enc
+          rm -f k.txt out.json
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data/famous
+          git commit -m "famous graph result (encrypted) [skip ci]"
+          for i in 1 2 3 4 5; do git pull --rebase origin ${{ github.ref_name }} && git push && break; sleep 5; done
