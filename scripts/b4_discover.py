@@ -167,6 +167,8 @@ def main(req_path, out_path):
         bio = a.get("description") or ""
         if fol < 1000 or BAD.search(bio):
             continue
+        if req.get("require_kw") and not KW.search(bio):
+            continue
         need = int(req.get("min_hits_without_kw", 2))
         if not KW.search(bio) and len(hits[u]) < need:
             continue
