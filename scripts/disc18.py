@@ -321,7 +321,7 @@ def main(req_path, out_path):
     funnel["claude_pass"] = len(good)
 
     # Also re-measure given handles (Creator Bank Not contacted), skipping scoring.
-    recheck = list(req.get("recheck", []))
+    recheck = list(req.get("recheck", []))[shard::nshard]
     if req.get("recheck_sheet"):
         try:
             recheck += [v.strip().lstrip("@") for v in open_book(req["recheck_sheet"]).sheet1.col_values(1)[1:] if v.strip()]
