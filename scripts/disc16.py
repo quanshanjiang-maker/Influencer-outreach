@@ -325,6 +325,14 @@ def main(req_path, out_path):
             recheck += [v.strip().lstrip("@") for v in open_book(req["recheck_sheet"]).sheet1.col_values(1)[1:] if v.strip()]
         except Exception as e:  # noqa: BLE001
             print("recheck sheet error", e)
+    if req.get("recheck_tab"):
+        try:
+            for rec in open_book(os.environ["SHEET_ID"]).worksheet(req["recheck_tab"]).get_all_records():
+                if str(rec.get("pass_numbers")).upper() == "TRUE":
+                    recheck.append(str(rec["handle"]))
+        except Exception as e:  # noqa: BLE001
+            print("recheck tab error", e)
+        print("recheck", len(recheck))
     extra = [{"handle": h, "x_url": f"https://x.com/{h}", "stage": "", "bank_recheck": True} for h in recheck]
     results = []
     calls_before = CALLS["n"]
@@ -347,7 +355,7 @@ def main(req_path, out_path):
         rows.extend(extra)
     funnel.update({"measured": len(results), "measure_calls": CALLS["n"] - calls_before,
                    "passed": sum(1 for r in results if r["pass_num"]), "calls": CALLS["n"], "seconds": round(time.time() - t0)})
-    funnel["sheet"] = write_sheet(req.get("tab", "ChatGPT Ads 12-16"), rows)
+    funnel["sheet"] = write_sheet(req.get("tab", "ChatGPT Ads 12-16"), rows) if not req.get("recheck_tab") else "skipped"
     for r in results:
         if r["pass_num"]:
             r.update(find_email(r))
