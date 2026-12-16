@@ -94,7 +94,8 @@ def main(req_path, out_path):
 
     authors, hits = {}, {}
     for q, qt in [(q, qt) for q in req["queries"] for qt in req.get("qtypes", ["Top"])]:
-        query = f'"{q}" lang:en -filter:replies min_faves:5' + (f" since:{since}" if since else "")
+        base = q[4:] if q.startswith("RAW:") else f'"{q}"'
+        query = f'{base} lang:en -filter:replies min_faves:5' + (f" since:{since}" if since else "")
         cursor = ""
         for _ in range(pages):
             p = {"query": query, "queryType": qt}
@@ -111,6 +112,29 @@ def main(req_path, out_path):
             if not d.get("has_next_page") or not d.get("next_cursor"):
                 break
             cursor = d["next_cursor"]
+    # Bio mode: X people search (matches name, handle and bio).
+    for bq in req.get("bio_queries", []):
+        cursor = ""
+        for _ in range(int(req.get("bio_pages", 3))):
+            p = {"query": bq}
+            if cursor:
+                p["cursor"] = cursor
+            d = get("/twitter/user/search", p)
+            for x in d.get("users") or (d.get("data") or {}).get("users") or []:
+                u = x.get("userName") or x.get("screen_name")
+                if not u:
+                    continue
+                authors.setdefault(u, {
+                    "userName": u, "name": x.get("name"),
+                    "followers": x.get("followers") or x.get("followers_count") or 0,
+                    "description": x.get("description") or "", "location": x.get("location") or "",
+                    "canDm": x.get("canDm"), "profile_bio": x.get("profile_bio") or {},
+                })
+                hits.setdefault(u, set()).add("bio:" + bq)
+            if not d.get("has_next_page") or not d.get("next_cursor"):
+                break
+            cursor = d["next_cursor"]
+        print("bio", bq, len(authors))
     # Seed mode: accounts followed by several known-good creators.
     for seed in req.get("seeds", []):
         cursor = ""
