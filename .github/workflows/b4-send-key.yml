@@ -1,0 +1,30 @@
+name: B4 send, step 1 (one-off key)
+
+on:
+  push:
+    branches: [claude/project-thread-1auqy3]
+    paths: [data/b4send/key_request.txt]
+
+permissions:
+  contents: write
+
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p .b4-key data/b4send
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out .b4-key/priv.pem
+          openssl pkey -in .b4-key/priv.pem -pubout -out data/b4send/send_pub.pem
+      - uses: actions/cache/save@v4
+        with:
+          path: .b4-key
+          key: b4-send-key-v1
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data/b4send/send_pub.pem
+          git commit -m "B4 send public key [skip ci]"
+          git pull --rebase origin ${{ github.ref_name }}
+          git push
