@@ -104,7 +104,7 @@ def claude_score(items, model):
             try:
                 m = client.messages.create(model=model, max_tokens=4000,
                                            messages=[{"role": "user", "content": SCORE_PROMPT + txt}])
-                raw = m.content[0].text
+                raw = "".join(getattr(b, "text", "") for b in m.content if getattr(b, "type", "") == "text")
                 raw = raw[raw.find("["): raw.rfind("]") + 1]
                 for r in json.loads(raw):
                     out[str(r.get("h", "")).lstrip("@").lower()] = r
@@ -150,21 +150,25 @@ def measure(u, a, now):
     return row
 
 
+def open_book(key):
+    import gspread
+    from google.oauth2.credentials import Credentials
+    if os.environ.get("GOOGLE_REFRESH_TOKEN"):
+        creds = Credentials(None, refresh_token=os.environ["GOOGLE_REFRESH_TOKEN"],
+                            client_id=os.environ["GOOGLE_CLIENT_ID"], client_secret=os.environ["GOOGLE_CLIENT_SECRET"],
+                            token_uri="https://oauth2.googleapis.com/token")
+        gc = gspread.authorize(creds)
+    else:
+        gc = gspread.service_account_from_dict(json.loads(os.environ["GOOGLE_SERVICE_ACCOUNT_JSON"]))
+    return gc.open_by_key(key)
+
+
 def write_sheet(tab, rows):
     if not os.environ.get("SHEET_ID") or not rows:
         return "skipped"
     try:
         import gspread
-        from google.oauth2.credentials import Credentials
-        sa = os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON")
-        if sa:
-            gc = gspread.service_account_from_dict(json.loads(sa))
-        else:
-            creds = Credentials(None, refresh_token=os.environ["GOOGLE_REFRESH_TOKEN"],
-                                client_id=os.environ["GOOGLE_CLIENT_ID"], client_secret=os.environ["GOOGLE_CLIENT_SECRET"],
-                                token_uri="https://oauth2.googleapis.com/token")
-            gc = gspread.authorize(creds)
-        book = gc.open_by_key(os.environ["SHEET_ID"])
+        book = open_book(os.environ["SHEET_ID"])
         try:
             ws = book.worksheet(tab)
         except gspread.WorksheetNotFound:
@@ -276,7 +280,13 @@ def main(req_path, out_path):
     funnel["claude_pass"] = len(good)
 
     # Also re-measure given handles (Creator Bank Not contacted), skipping scoring.
-    extra = [{"handle": h, "x_url": f"https://x.com/{h}", "stage": "", "bank_recheck": True} for h in req.get("recheck", [])]
+    recheck = list(req.get("recheck", []))
+    if req.get("recheck_sheet"):
+        try:
+            recheck += [v.strip().lstrip("@") for v in open_book(req["recheck_sheet"]).sheet1.col_values(1)[1:] if v.strip()]
+        except Exception as e:  # noqa: BLE001
+            print("recheck sheet error", e)
+    extra = [{"handle": h, "x_url": f"https://x.com/{h}", "stage": "", "bank_recheck": True} for h in recheck]
     results = []
     calls_before = CALLS["n"]
     for r in good + extra:
