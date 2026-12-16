@@ -409,7 +409,7 @@ def cmd_slack(cfg, args) -> int:
     return 0
 
 
-def main(argv: list[str] | None = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="outreach")
     p.add_argument("--config", default="config.yaml")
     p.add_argument("-v", "--verbose", action="store_true")
@@ -452,7 +452,11 @@ def main(argv: list[str] | None = None) -> int:
     ga = sub.add_parser("gmail-auth", aliases=["google-auth"],
                         help="one-time: get a Google refresh token (Sheets + Gmail)")
     ga.add_argument("--client-secret", required=True, help="OAuth client JSON from Google Cloud")
-    args = p.parse_args(argv)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
 
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING,
                         format="%(levelname)s %(message)s")
