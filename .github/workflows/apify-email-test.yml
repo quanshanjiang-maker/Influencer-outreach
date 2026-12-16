@@ -1,0 +1,26 @@
+name: Apify X email test (one-off)
+on:
+  push:
+    branches: [claude/project-thread-bd4flo]
+    paths: [apify-email-test/handles.txt, apify-email-test/run.py]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install requests
+      - run: python apify-email-test/run.py
+      - name: Encrypt and commit result
+        run: |
+          openssl rand -hex 32 > k.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in result.json -out apify-email-test/result.enc -pass file:k.txt
+          openssl pkeyutl -encrypt -pubin -inkey apify-email-test/pub.pem -in k.txt -out apify-email-test/key.enc
+          rm -f k.txt result.json
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add apify-email-test/result.enc apify-email-test/key.enc
+          git commit -m "Apify email test result (encrypted)"; git push
