@@ -14,7 +14,10 @@ permissions:
 jobs:
   search:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Search covers every Criteria row x platform; Instagram/TikTok scrapes alone can take ~10 min.
+    timeout-minutes: 120
+    env:
+      PYTHONUNBUFFERED: "1"  # show progress lines live instead of losing them on a timeout
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -69,6 +72,22 @@ jobs:
           SHEET_ID: ${{ secrets.SHEET_ID }}
         run: |
           if [ -n "$SLACK_BOT_TOKEN" ]; then python -m outreach slack digest; else echo "Slack not configured, skipping"; fi
+      - name: List today's creators
+        if: always()
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+        run: python scripts/today_summary.py
+      - name: Upload today's creator list
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: today-candidates
+          path: today_candidates.csv
+          if-no-files-found: ignore
       - name: Open an issue if the daily run failed
         if: failure() && github.event_name == 'schedule'
         env:
