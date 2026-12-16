@@ -38,6 +38,6 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - name: Send
-        run: python -m outreach send -v
+        run: python -m outreach -v send
       - name: Check replies
-        run: python -m outreach replies -v
+        run: python -m outreach -v replies
