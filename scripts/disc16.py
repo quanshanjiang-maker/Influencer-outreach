@@ -97,12 +97,12 @@ def claude_score(items, model):
     import anthropic
     client = anthropic.Anthropic()
     out = {}
-    for i in range(0, len(items), 30):
-        chunk = items[i:i + 30]
+    for i in range(0, len(items), 20):
+        chunk = items[i:i + 20]
         txt = "\n".join(json.dumps(x, ensure_ascii=False) for x in chunk)
         for attempt in range(3):
             try:
-                m = client.messages.create(model=model, max_tokens=4000,
+                m = client.messages.create(model=model, max_tokens=16000,
                                            messages=[{"role": "user", "content": SCORE_PROMPT + txt}])
                 raw = "".join(getattr(b, "text", "") for b in m.content if getattr(b, "type", "") == "text")
                 raw = raw[raw.find("["): raw.rfind("]") + 1]
