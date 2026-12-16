@@ -293,6 +293,7 @@ def main(req_path, out_path):
             recheck += [v.strip().lstrip("@") for v in open_book(req["recheck_sheet"]).sheet1.col_values(1)[1:] if v.strip()]
         except Exception as e:  # noqa: BLE001
             print("recheck sheet error", e)
+    recheck = recheck[int(os.environ.get("SHARD", 0))::int(os.environ.get("NSHARD", 1))]
     extra = [{"handle": h, "x_url": f"https://x.com/{h}", "stage": "", "bank_recheck": True} for h in recheck]
     results = []
     calls_before = CALLS["n"]
