@@ -321,6 +321,7 @@ def main(req_path, out_path):
     funnel["sheet"] = write_sheet(req.get("tab", "ChatGPT Ads 12-16"), rows)
     out = {"funnel": funnel, "errors": ERRS[:20], "n_errors": len(ERRS),
            "passed": [r for r in results if r["pass_num"]],
+           "women": [{k: r.get(k) for k in ("handle", "followers", "location", "bio", "claude_score", "dir", "market", "agency", "woman_evidence", "why", "stage", "median10", "er_pct")} for r in pool if r.get("woman") == "yes"],
            "failed": [{k: r.get(k) for k in ("h", "med10", "er", "days", "fol", "claude_score", "bank_recheck")} for r in results if not r["pass_num"]]}
     json.dump(out, open(out_path, "w"))
     print(json.dumps(funnel))
