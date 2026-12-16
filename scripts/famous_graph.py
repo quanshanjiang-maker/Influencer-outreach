@@ -15,11 +15,11 @@ for s in seeds:
         if cursor:
             p["cursor"] = cursor
         d = famous.get("/twitter/user/followings", p)
-        for x in d.get("followings") or []:
+        for x in d.get("followings") or d.get("users") or []:
             u = x.get("userName")
             if u:
                 cnt[u] += 1
-                info[u] = {"fol": x.get("followers") or 0, "name": x.get("name"), "bio": (x.get("description") or "")[:140]}
+                info[u] = {"fol": x.get("followers") or x.get("followers_count") or 0, "name": x.get("name"), "bio": (x.get("description") or "")[:140]}
         if not d.get("has_next_page") or not d.get("next_cursor"):
             break
         cursor = d["next_cursor"]
@@ -31,3 +31,4 @@ for t in top[: int(req.get("measure", 30))]:
     r = famous.one(t["h"], now); r["c"] = t["c"]; meas.append(r)
 json.dump({"top": top, "measured": meas}, open(sys.argv[2], "w"))
 print(len(cnt), len(top), len(meas))
+print("sample", json.dumps(d)[:300] if "d" in dir() else "")
