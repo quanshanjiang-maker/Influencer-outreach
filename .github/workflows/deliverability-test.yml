@@ -25,4 +25,4 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests
-      - run: python scripts/deliverability_test.py $(cat scripts/deliverability_test.txt)
+      - run: xargs python scripts/deliverability_test.py < scripts/deliverability_test.txt
