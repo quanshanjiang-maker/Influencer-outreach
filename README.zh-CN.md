@@ -4,6 +4,12 @@
 
 **一个帮做网红营销 (influencer marketing) 的自动化助手。** 每天自动在 X（推特）、YouTube、Instagram、TikTok 上找和你话题相关的博主，给每个人打一个匹配分，找到商务邮箱，写好个性化的第一句话；你批准后自动发邮件，并追踪谁回复了。所有结果都在一张 Google 表格里。
 
+## 当前状态 (status，2026-12-17)
+
+- 每日定时运行目前**已暂停**，所有工作流 (workflow) 都可以在 Actions 页手动运行。
+- 实际的 campaign 通过临时的 campaign 分支和 Notion「Creator Bank」进行。完整流程（十步 SOP、质量底线、工具分工、
+  全部工作流和密钥名）见 [docs/WORKFLOW.md](docs/WORKFLOW.md)；每次改了什么见 [更新日志 CHANGELOG.md](CHANGELOG.md)。
+
 ## 适合谁用
 
 每周要联系几十到几百个博主的市场 (marketing) 或商务合作 (partnerships) 同学，会一点网页开发 (web coding) 就够：会复制 API key、改配置文件、在 GitHub 上点点按钮。不需要写 Python，日常可以跟 Claude 或 Slack 机器人 (bot) 聊天来操作。
@@ -96,9 +102,25 @@
    python -m outreach send --dry-run     # 预览邮件
    python -m outreach send               # 发送已批准的
    python -m outreach replies            # 查回复、退信、该跟进的
+   python -m outreach test-email         # 每个发信邮箱给自己发一封测试邮件
+   python -m outreach criteria-import criteria/x-north-america.yaml --only   # 从 YAML 导入一行筛选标准
+   python -m outreach archive-candidates --platform youtube --dry-run        # 把某个平台的候选人移到归档页
    ```
+   `search --criteria 名字` 只运行某一行筛选标准。
    不建表快速试用：`python -m outreach search --keywords "AI video tools" --lang en --platforms x,youtube`
-5. **GitHub Actions**：在 *Settings → Secrets and variables → Actions* 添加 `ANTHROPIC_API_KEY`、你用到的平台 key（`TWITTERAPI_IO_KEY`、`YOUTUBE_API_KEY`、`APIFY_TOKEN`）、`GOOGLE_SERVICE_ACCOUNT_JSON`（粘贴整段 JSON）和 `SHEET_ID`，然后在 Actions 页手动运行 **Daily creator pipeline**。取消注释 `schedule` 即可每天自动运行。
+5. **GitHub Actions**：在 *Settings → Secrets and variables → Actions* 添加 `ANTHROPIC_API_KEY`、你用到的平台 key（`TWITTERAPI_IO_KEY`、`YOUTUBE_API_KEY`、`APIFY_TOKEN`）、`GOOGLE_SERVICE_ACCOUNT_JSON`（粘贴整段 JSON）和 `SHEET_ID`，然后在 Actions 页手动运行 **Daily creator pipeline**。取消注释 `schedule` 即可每天自动运行。完整的密钥名单见 [docs/WORKFLOW.md](docs/WORKFLOW.md#6-密钥名-secret-names)。
+
+## GitHub 工作流 (workflows)
+
+| 工作流 | 做什么 | 触发方式 |
+| --- | --- | --- |
+| Daily creator pipeline（`daily-search.yml`） | 搜索、打分、找邮箱、把名单发到 Slack | 手动（定时已暂停） |
+| List today's creators（`list-candidates.yml`） | 只读，列出今天的博主，日志里显示 7 分以上 | 手动 |
+| Send approved emails and check replies（`send-and-replies.yml`） | 只发已批准的行，然后查回信 | 手动（定时未开启） |
+| Run a command（`run-command.yml`） | 从下拉菜单选任意命令运行 | 手动 |
+| Mailbox check（`mailbox-check.yml`） | 只读，检查 Gmail 邮箱授权是否正常 | 手动 |
+| Slack bot (polling)（`slack-poll.yml`） | 回复 Slack 名单子线程里的消息 | 手动（定时未开启） |
+| Tests（`tests.yml`） | 单元测试、文档检查、工作流检查 (actionlint) | 每次推送和 PR 自动运行 |
 
 ## 发信邮箱 (mailboxes)
 
@@ -117,6 +139,25 @@
 4. 默认由 GitHub Actions 的 **Slack bot (polling)** 每 15 分钟读一次回复（免费，取消注释 schedule 即可）。想秒回的话，在一台常驻小服务器上 `pip install slack_bolt`，配好 `SLACK_APP_TOKEN`（xapp- 开头，Socket Mode），运行 `python -m outreach slack listen`。
 
 机器人只改表格（批准、跳过、改开场白），邮件在下一次 `send` 定时运行时发出。
+
+## Criteria 页字段说明
+
+| 列 | 含义 |
+| --- | --- |
+| enabled | TRUE / FALSE |
+| name | 这个 campaign 的简短名字 |
+| platforms | 逗号分隔：`x,youtube,instagram,tiktok` |
+| regions | 可选，国家代码，如 `US,GB`（EasyKOL 使用） |
+| keywords | 用自己的话写话题 |
+| description | 想找什么样的博主 |
+| language | 语言代码，如 `en`；留空 = 不限 |
+| min_followers / max_followers | 粉丝范围（0 = 不设上限） |
+| min_avg_likes | 匹配帖子的最低平均点赞 |
+| max_candidates | 每天最多保留多少位博主 |
+
+## 新增数据源或发信邮箱
+
+数据源实现 `outreach/sources/base.py:Source`，并在 `outreach/sources/__init__.py` 注册。发信邮箱实现 `outreach/mail/base.py:Mailbox`（`send`、`replies`），并在 `outreach/mail/__init__.py` 注册。
 
 ## 合规使用 (responsible use)
 
