@@ -4,6 +4,13 @@
 
 **An automated assistant for influencer marketing.** Every day it finds creators on X (Twitter), YouTube, Instagram and TikTok who talk about your topics, scores how well each one fits your brand, finds their business email, drafts a personalized first line, and after you approve, sends the emails and tracks who replied. Everything lands in one Google Sheet.
 
+## Current status (2026-12-17)
+
+- The daily schedules are **paused**; every workflow can still be run by hand from the Actions tab.
+- Live campaigns run through short-lived campaign branches and the Notion *Creator Bank*. The full
+  process (10-step SOP, quality bar, which tool does what, every workflow and secret name) is in
+  [docs/WORKFLOW.md](docs/WORKFLOW.md) (Chinese with English terms). What changed and when: [CHANGELOG.md](CHANGELOG.md).
+
 ## Who it is for
 
 Marketing and partnerships people who contact dozens to hundreds of creators a week and are comfortable with light web coding (copying keys, editing a config file, clicking around GitHub). You do not need to write Python: you can run it by chatting with Claude or a Slack bot.
@@ -108,9 +115,25 @@ Everything runs on GitHub Actions. You bring your own API keys; nothing is share
    python -m outreach send --dry-run     # preview the emails
    python -m outreach send               # send approved rows
    python -m outreach replies            # check replies, bounces, follow-ups due
+   python -m outreach test-email         # one test email from each mailbox to itself
+   python -m outreach criteria-import criteria/x-north-america.yaml --only   # load a Criteria row from YAML
+   python -m outreach archive-candidates --platform youtube --dry-run        # move one platform's rows to an archive tab
    ```
+   `search --criteria NAME` runs only one Criteria row.
    Quick test without a sheet: `python -m outreach search --keywords "AI video tools" --lang en --platforms x,youtube`
-5. **GitHub Actions**: add `ANTHROPIC_API_KEY`, the platform keys you use (`TWITTERAPI_IO_KEY`, `YOUTUBE_API_KEY`, `APIFY_TOKEN`), `GOOGLE_SERVICE_ACCOUNT_JSON` (paste the whole JSON) and `SHEET_ID` under *Settings → Secrets and variables → Actions*, then run **Daily creator pipeline** from the Actions tab. Uncomment the `schedule` block to run daily.
+5. **GitHub Actions**: add `ANTHROPIC_API_KEY`, the platform keys you use (`TWITTERAPI_IO_KEY`, `YOUTUBE_API_KEY`, `APIFY_TOKEN`), `GOOGLE_SERVICE_ACCOUNT_JSON` (paste the whole JSON) and `SHEET_ID` under *Settings → Secrets and variables → Actions*, then run **Daily creator pipeline** from the Actions tab. Uncomment the `schedule` block to run daily. The full list of secret names is in [docs/WORKFLOW.md](docs/WORKFLOW.md#6-密钥名-secret-names).
+
+## GitHub Actions workflows
+
+| workflow | what it does | trigger |
+| --- | --- | --- |
+| Daily creator pipeline (`daily-search.yml`) | search, score, find emails, post the Slack shortlist | manual (schedule paused) |
+| List today's creators (`list-candidates.yml`) | read-only list of today's rows, score ≥ 7 in the log | manual |
+| Send approved emails and check replies (`send-and-replies.yml`) | sends approved rows only, then reads replies | manual (schedule off) |
+| Run a command (`run-command.yml`) | run any CLI command from a dropdown | manual |
+| Mailbox check (`mailbox-check.yml`) | read-only check that a Gmail mailbox token works | manual |
+| Slack bot (polling) (`slack-poll.yml`) | answers replies in the Slack shortlist thread | manual (schedule off) |
+| Tests (`tests.yml`) | unit tests, docs check and workflow check (actionlint) | every push and PR |
 
 ## Mailboxes
 

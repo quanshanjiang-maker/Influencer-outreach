@@ -228,3 +228,6 @@ __pycache__/
 service_account*.json
 *.log
 .pytest_cache/
+client_secret*.json
+*_priv.pem
+*.priv.pem
