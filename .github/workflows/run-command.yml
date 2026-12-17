@@ -71,4 +71,5 @@ jobs:
         # Flags are split on spaces; only letters, digits and - _ , . : @ are allowed.
         run: |
           case "$EXTRA" in *[!A-Za-z0-9\ _.,:@-]*) echo "extra contains unsupported characters"; exit 1;; esac
+          # shellcheck disable=SC2086 # word splitting is intended (characters checked above)
           python -m outreach -v $CMD $EXTRA
