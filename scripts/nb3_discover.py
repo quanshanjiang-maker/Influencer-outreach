@@ -41,7 +41,7 @@ def get(path, params):
             time.sleep(2 ** attempt)
             continue
         if r.status_code >= 400:
-            ERRS.append([path, r.status_code, r.text[:200]])
+            ERRS.append([path, r.status_code, r.text[:1500]])
             return {}
         try:
             return r.json()

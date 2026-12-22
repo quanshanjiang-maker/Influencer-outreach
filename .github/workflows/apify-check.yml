@@ -1,0 +1,32 @@
+name: Apify plan and actor pricing check (read-only, free)
+
+on:
+  push:
+    branches: [claude/project-thread-pojkb2]
+    paths: [scripts/apify_check.py]
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install requests
+      - run: python scripts/apify_check.py out.json
+      - name: Encrypt result and commit
+        run: |
+          openssl rand -hex 32 > k.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in out.json -out data/nb3/result-apify.enc -pass file:k.txt
+          openssl pkeyutl -encrypt -pubin -inkey data/nb3/pub.pem -in k.txt -out data/nb3/key-apify.enc
+          rm -f k.txt out.json
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data/nb3/result-apify.enc data/nb3/key-apify.enc
+          git commit -m "apify check result (encrypted) [skip ci]"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push
