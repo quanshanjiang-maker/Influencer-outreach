@@ -1,0 +1,45 @@
+name: AI image creators discovery (read-only, one-off)
+
+on:
+  push:
+    branches: [claude/project-thread-pojkb2]
+    paths: [scripts/nb3_request.json]
+
+permissions:
+  contents: write
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    env:
+      TWITTERAPI_IO_KEY: ${{ secrets.TWITTERAPI_IO_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      SHARD: ${{ matrix.shard }}
+      NSHARD: "6"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests anthropic
+      - name: Discover
+        run: python scripts/nb3_discover.py scripts/nb3_request.json out.json
+      - name: Encrypt result and commit
+        if: always()
+        run: |
+          S=${{ matrix.shard }}
+          test -f out.json || echo '{}' > out.json
+          openssl rand -hex 32 > k.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in out.json -out "data/nb3/result-$S.enc" -pass file:k.txt
+          openssl pkeyutl -encrypt -pubin -inkey data/nb3/pub.pem -in k.txt -out "data/nb3/key-$S.enc"
+          rm -f k.txt out.json
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add "data/nb3/result-$S.enc" "data/nb3/key-$S.enc"
+          git commit -m "nb3 shard $S result (encrypted) [skip ci]"
+          for _ in 1 2 3 4 5 6; do git pull --rebase -X theirs origin "$GITHUB_REF_NAME" && git push && break; git rebase --abort 2>/dev/null; sleep $((RANDOM % 10 + 3)); done
