@@ -38,11 +38,31 @@ def run_actor(actor, inp, max_usd, timeout_s=900):
                   "usd": d.get("usageTotalUsd"), "events": d.get("chargedEventCounts"), "seconds": round(time.time() - t0)}
 
 
+def slim(r):
+    """Keep only the fields the screening needs, for tweets and profiles from either actor."""
+    a = r.get("author") if isinstance(r.get("author"), dict) else None
+    p = a or r
+
+    def site(x):
+        e = (x.get("profile_bio") or {}).get("entities") or x.get("entities") or {}
+        u = (e.get("url") or {}).get("urls") or (e.get("description") or {}).get("urls") or [{}]
+        return u[0].get("expanded_url") or ""
+    out = {"u": p.get("username") or p.get("userName"), "name": p.get("name"), "bio": p.get("description"), "loc": p.get("location"),
+           "fol": p.get("followers"), "fing": p.get("following"), "created": p.get("createdAt") if (a or not r.get("text")) else None,
+           "email": p.get("email"), "site": site(p), "pic": p.get("profilePicture"), "dm": p.get("canDm")}
+    if r.get("text") is not None:
+        out["t"] = {k: r.get(k) for k in ("id", "viewCount", "likeCount", "retweetCount", "replyCount", "quoteCount", "createdAt",
+                                          "isReply", "isRetweet", "isPinned", "isQuote", "isQuoteStatus", "inReplyToId", "conversationId")}
+        out["t"]["text"] = r["text"][:400]
+    out.update({k: r.get(k) for k in ("input", "accountBasedIn", "accountBasedInAccurate", "connectedVia", "sourceTarget", "resultType", "searchTerm") if r.get(k)})
+    return out
+
+
 def main(req_path, out_path):
     jobs = json.load(open(req_path))["jobs"]
     with ThreadPoolExecutor(6) as ex:
         res = list(ex.map(lambda j: run_actor(j["actor"], j["input"], j["max_usd"]), jobs))
-    json.dump([{"job": j, "info": i, "rows": r} for j, (r, i) in zip(jobs, res)], open(out_path, "w"))
+    json.dump([{"job": j, "info": i, "rows": [slim(x) for x in r]} for j, (r, i) in zip(jobs, res)], open(out_path, "w"))
     for _, i in res:
         print(i.get("actor"), i.get("status"), i.get("rows"), i.get("usd"))
 
