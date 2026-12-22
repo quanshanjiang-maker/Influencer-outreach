@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import base64
+import html
 import json
 import os
+import re
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -68,6 +70,22 @@ def fetch_b64(url):
         return None
 
 
+def site_info(url):
+    """Title and published contact emails from a creator's own public link page."""
+    out = {"url": url, "emails": [], "title": ""}
+    try:
+        r = requests.get(url, timeout=20, headers={"User-Agent": "Mozilla/5.0"})
+        page = html.unescape(r.text)
+        found = re.findall(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}", page)
+        out["emails"] = sorted({e.lower() for e in found if not re.search(r"\.(?:png|jpe?g|gif|webp|svg|css|js)$|sentry|example|wixpress", e, re.I)})[:6]
+        out["title"] = (re.findall(r"<title[^>]*>([^<]{0,150})", page) or [""])[0]
+        out["about"] = (re.findall(r'name="description" content="([^"]{0,300})', page) or [""])[0]
+        out["status"] = r.status_code
+    except requests.RequestException as e:
+        out["error"] = type(e).__name__
+    return out
+
+
 def main(req_path, out_path):
     jobs = json.load(open(req_path))["jobs"]
     with ThreadPoolExecutor(10) as ex:
@@ -77,6 +95,11 @@ def main(req_path, out_path):
         shots = dict(zip(pics, ex.map(fetch_b64, pics.values())))
     if shots:
         jobs, res = [*jobs, {"avatars": True}], [*res, ([], {"status": "avatars", "rows": sum(bool(v) for v in shots.values()), "images": shots})]
+    urls = json.load(open(req_path)).get("sites") or {}
+    if urls:
+        with ThreadPoolExecutor(12) as ex:
+            pages = dict(zip(urls, ex.map(site_info, urls.values())))
+        jobs, res = [*jobs, {"sites": True}], [*res, ([], {"status": "sites", "pages": pages})]
     json.dump([{"job": j, "info": i, "rows": [slim(x) for x in r]} for j, (r, i) in zip(jobs, res)], open(out_path, "w"))
     for _, i in res:
         print(i.get("actor"), i.get("status"), i.get("rows"), i.get("usd"))
