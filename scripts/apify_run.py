@@ -1,6 +1,7 @@
 """One-off: run a list of Apify actor calls, each with a hard cost cap, and save the rows."""
 from __future__ import annotations
 
+import base64
 import json
 import os
 import sys
@@ -58,10 +59,24 @@ def slim(r):
     return out
 
 
+def fetch_b64(url):
+    """Public profile picture as base64, or None."""
+    try:
+        r = requests.get(url, timeout=20)
+        return base64.b64encode(r.content).decode() if r.ok else None
+    except requests.RequestException:
+        return None
+
+
 def main(req_path, out_path):
     jobs = json.load(open(req_path))["jobs"]
-    with ThreadPoolExecutor(6) as ex:
+    with ThreadPoolExecutor(10) as ex:
         res = list(ex.map(lambda j: run_actor(j["actor"], j["input"], j["max_usd"]), jobs))
+    pics = json.load(open(req_path)).get("avatars") or {}
+    with ThreadPoolExecutor(8) as ex:
+        shots = dict(zip(pics, ex.map(fetch_b64, pics.values())))
+    if shots:
+        jobs, res = [*jobs, {"avatars": True}], [*res, ([], {"status": "avatars", "rows": sum(bool(v) for v in shots.values()), "images": shots})]
     json.dump([{"job": j, "info": i, "rows": [slim(x) for x in r]} for j, (r, i) in zip(jobs, res)], open(out_path, "w"))
     for _, i in res:
         print(i.get("actor"), i.get("status"), i.get("rows"), i.get("usd"))
