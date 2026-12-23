@@ -1,7 +1,7 @@
 """One-off: send the approved Nano Banana 3 first emails (approved by the user in chat, 2026-12-22).
 
 Usage: python scripts/ads_send.py payload.json sent.json
-payload.json: [{"handle", "to", "subject", "body", "mailbox": echo|creators|partnerships, "delay": [lo, hi]}]
+payload.json: [{"handle", "to", "subject", "body", "mailbox": creators|partnerships, "delay": [lo, hi]}]
 Sends one at a time with random human-like gaps, round-robin order fixed by the payload.
 """
 import json
@@ -18,11 +18,9 @@ FROM_NAME = "Echo from Frevana"
 
 def make_box(key: str) -> GmailMailbox:
     e = os.environ
-    if key == "echo":
-        return GmailMailbox(e["ECHO_GMAIL_ADDRESS"].strip(), FROM_NAME,
-                            e.get("ECHO_GOOGLE_CLIENT_ID") or e["GOOGLE_CLIENT_ID"],
-                            e.get("ECHO_GOOGLE_CLIENT_SECRET") or e["GOOGLE_CLIENT_SECRET"],
-                            e["ECHO_GOOGLE_REFRESH_TOKEN"])
+    # Owner's rule (2026-12-23): never send from echo@frevana.com.
+    if key not in ("creators", "partnerships"):
+        raise ValueError(f"sending from mailbox {key!r} is not allowed")
     address = e["CREATORS_GMAIL_ADDRESS"].strip() if key == "creators" else "partnerships@frevana.app"
     return GmailMailbox(address, FROM_NAME, e["CREATORS_GOOGLE_CLIENT_ID"], e["CREATORS_GOOGLE_CLIENT_SECRET"],
                         e["CREATORS_GOOGLE_REFRESH_TOKEN"])
